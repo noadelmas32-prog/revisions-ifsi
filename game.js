@@ -150,6 +150,7 @@
       <button class="pastille" data-a="badges" title="Badges et progression">🏅</button>
       <button class="pastille" data-a="son" title="Son">${S.son ? '🔊' : '🔇'}</button>
     </div>`;
+    majNav();
   }
 
   function porte(s) {
@@ -159,19 +160,35 @@
       <span class="bas"><span class="mini"><i style="width:${Math.round(maitrise(s) * 100)}%"></i></span>${etoiles(nbEtoiles(S.best[s.id]))}</span>
     </button>`;
   }
+  // ---------- Barre d'onglets en bas : une page par usage, pour ne pas tout mettre au même endroit ----------
+  const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Mes cours'], ['entrainer', '⚡', 'S\'entraîner'], ['choisir', '🎯', 'Sélection'], ['suivi', '📊', 'Suivi']];
+  let onglet = 'accueil';
+  function majNav() {
+    const n = document.getElementById('onglets'); if (!n) return;
+    const cache = ['garde', 'salle', 'partiel'].includes(ecran);
+    n.hidden = cache; document.body.classList.toggle('avec-onglets', !cache);
+    n.innerHTML = ONGLETS.map(o => `<button data-a="onglet" data-o="${o[0]}" class="${onglet === o[0] ? 'on' : ''}" aria-current="${onglet === o[0] ? 'page' : 'false'}"><span class="i">${o[1]}</span><span class="t">${o[2]}</span></button>`).join('');
+  }
+  const setOnglet = o => { onglet = o; majNav(); };
+
+  // Accueil : seulement l'essentiel du jour
   function accueil() {
-    ecran = 'accueil'; G = null; R = null;
-    const err = nbErreurs(), V = visibles(), F = S.filtre || 'tout', ferme = S.ferme || {};
+    ecran = 'accueil'; G = null; R = null; onglet = 'accueil';
+    app.innerHTML = `<section class="hero hero-court"><div><h1>${S.gardes || Object.keys(S.q).length ? 'Bon retour !' : 'Bienvenue !'}</h1>
+        <p>Que veux-tu faire aujourd'hui ? Tout le reste est dans la barre en bas.</p></div></section>` + (window.JEU && JEU.accueilResume ? JEU.accueilResume() : '');
+    majBarre(); window.scrollTo(0, 0);
+  }
+
+  // Mes cours : tout le programme, rangé par domaine, UE et chapitre
+  function programme() {
+    ecran = 'cours'; G = null; R = null; onglet = 'cours';
+    const V = visibles(), F = S.filtre || 'tout', ferme = S.ferme || {};
     const chips = `<div class="filtres"><span>Afficher</span>${[['tout', 'Tout'], ['ifsi', '📘 Mes cours de l\'IFSI'], ['rti', '📙 Réussis ton IFSI']].map(c => `<button class="chip ${F === c[0] ? 'on' : ''}" data-a="filtre" data-f="${c[0]}">${c[1]}</button>`).join('')}
       <span class="sep"></span><button class="chip" data-a="replier">Tout replier</button><button class="chip" data-a="deplier">Tout déplier</button></div>`;
     const viser = (l, txt) => `<button class="lien viser" data-a="viser" data-ids="${l.map(s => s.id).join(',')}">🎯 ${txt}</button>`;
-    app.innerHTML = `<section class="hero">
-        <div><h1>${S.gardes ? 'Bon retour dans le service !' : 'Bienvenue pour ton premier jour de stage !'}</h1>
-        <p>Tes révisions rangées par domaine, puis par UE, puis par chapitre. Choisis un thème, ou coche ce que tu veux réviser avec 🎯.</p></div>
-        <div class="hero-btns">
-          <button class="btn" data-a="choisir">🎯 Choisir quoi réviser</button>
-          <button class="btn second" data-a="erreurs" ${err ? '' : 'disabled'}>🩹 Revoir mes erreurs${err ? ' (' + err + ')' : ''}</button>
-        </div></section>` + (window.JEU && JEU.accueilExtra ? JEU.accueilExtra() : '') + chips +
+    app.innerHTML = `<h1 class="titre-page">📚 Mes cours</h1>
+      <p class="sous">Rangés par domaine, puis par UE et par chapitre. Touche un thème pour ouvrir sa fiche, son quiz et ses schémas.</p>
+      <button class="btn second recherche" data-a="cours">🔎 Chercher un mot dans toutes les fiches</button>` + chips +
       DOMS.map(d => { const l = V.filter(s => s.domaine === d); if (!l.length) return '';
         const et = l.reduce((n, s) => n + nbEtoiles(S.best[s.id]), 0), ues = [...new Set(l.map(s => s.code))];
         return `<details class="dom" data-dom="${d}" style="--c:${DOM[d].couleur}" ${ferme[d] ? '' : 'open'}>
@@ -186,7 +203,7 @@
   // Page « Choisir quoi réviser » : un arbre domaine → UE → chapitre → thème, avec des cases à cocher.
   function choisir() {
     const ouverts = new Set([...document.querySelectorAll('.arbre details[open]')].map(x => x.dataset.d)), y = ecran === 'choisir' ? window.scrollY : 0;
-    ecran = 'choisir'; G = null; R = null;
+    ecran = 'choisir'; G = null; R = null; onglet = 'choisir';
     const sel = S.sel || (S.sel = {}), ch = choisis(), I = window.IFSI || {};
     const nbQ = ch.reduce((n, s) => n + s.questions.length, 0), nbS = (I.schemas || []).filter(x => sel[x.theme]).length, nbO = (I.ouvertes || []).filter(x => sel[x.theme]).length;
     const ids = l => l.map(s => s.id);
@@ -215,7 +232,7 @@
     const s = SERVICES.find(x => x.id === id); if (!s) return accueil();
     ecran = 'service'; G = null; R = null;
     const vues = s.questions.filter((_, i) => S.q[s.id + '#' + i]).length;
-    app.innerHTML = `<button class="lien retour" data-a="accueil">← Retour à l'hôpital</button>
+    app.innerHTML = `<button class="lien retour" data-a="programme">← Mes cours</button>
       <div class="carte tete" style="--c:${s.couleur}"><span class="ico">${s.icone}</span>
         <div><div class="code">Domaine ${esc(s.domaine)} · ${esc(s.code)} ${esc(s.ue)}</div><h1>${esc(s.nom)}</h1><div class="lieu">📍 ${esc(s.lieu)}</div></div></div>
       <div class="chiffres">
@@ -367,7 +384,7 @@
   }
 
   function badges() {
-    ecran = 'badges'; G = null; R = null;
+    ecran = 'badges'; G = null; R = null; onglet = 'suivi';
     const totalQ = SERVICES.reduce((n, s) => n + s.questions.length, 0);
     const sues = SERVICES.reduce((n, s) => n + Math.round(maitrise(s) * s.questions.length), 0);
     app.innerHTML = `<button class="lien retour" data-a="accueil">← Retour à l'hôpital</button>
@@ -395,14 +412,16 @@
     aller: el => R && allerA(patients()[+el.dataset.i]),
     memo: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'dossier')),
     conseil: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'tutrice')),
-    vue: () => { S.vue = S.vue === 'dessus' ? 'personne' : 'dessus'; sauver(); sansFPS = false; accueil(); },
+    vue: () => { S.vue = S.vue === 'dessus' ? 'personne' : 'dessus'; sauver(); sansFPS = false; JEU.actions.entrainer(); },
     nuit: () => lancer('nuit'),
+    onglet: el => ({ accueil, cours: programme, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord() })[el.dataset.o](),
+    programme: () => programme(),
     choisir: () => choisir(),
     viser: el => { S.sel = {}; el.dataset.ids.split(',').forEach(i => { S.sel[i] = true; }); sauver(); window.scrollTo(0, 0); ecran = ''; choisir(); },
     viderSel: () => { S.sel = {}; sauver(); choisir(); },
-    filtre: el => { S.filtre = el.dataset.f; sauver(); accueil(); },
-    replier: () => { S.ferme = {}; DOMS.forEach(d => { S.ferme[d] = true; }); sauver(); accueil(); },
-    deplier: () => { S.ferme = {}; sauver(); accueil(); },
+    filtre: el => { S.filtre = el.dataset.f; sauver(); programme(); },
+    replier: () => { S.ferme = {}; DOMS.forEach(d => { S.ferme[d] = true; }); sauver(); programme(); },
+    deplier: () => { S.ferme = {}; sauver(); programme(); },
     erreurs: () => lancer('erreurs'),
     rep: el => repondre(+el.dataset.i),
     son: () => { S.son = !S.son; sauver(); majBarre(); },
@@ -427,7 +446,7 @@
 
   document.addEventListener('keyup', e => { delete touches[e.key.toLowerCase()]; });
   document.addEventListener('change', e => { const v = e.target.dataset && e.target.dataset.sel; if (v === undefined || ecran !== 'choisir') return; S.sel = S.sel || {}; v.split(',').forEach(i => { if (e.target.checked) S.sel[i] = true; else delete S.sel[i]; }); sauver(); choisir(); });
-  document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.dom; if (!d || ecran !== 'accueil') return; S.ferme = S.ferme || {}; if (e.target.open) delete S.ferme[d]; else S.ferme[d] = true; sauver(); }, true);
+  document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.dom; if (!d || ecran !== 'cours') return; S.ferme = S.ferme || {}; if (e.target.open) delete S.ferme[d]; else S.ferme[d] = true; sauver(); }, true);
 
   // ---------- La salle : visite du service avec ton personnage ----------
   const T = 48, COLS = 12, ROWS = 8, MUR = 44, LARG = COLS * T, HAUT = ROWS * T + MUR;
@@ -1186,7 +1205,7 @@
   }
 
   // Passerelle vers les modes ajoutés dans plus.js (cours, schémas, questions ouvertes, partiel blanc, séance du jour)
-  window.JEU = Object.assign(window.JEU || {}, { TEL, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
+  window.JEU = Object.assign(window.JEU || {}, { TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
   Object.defineProperty(window.JEU, 'S', { get: () => S, configurable: true });
   Object.defineProperty(window.JEU, 'R', { get: () => R, configurable: true }); // état de la salle, utile pour les tests
   Object.defineProperty(window.JEU, 'ecran', { get: () => ecran, set: v => { ecran = v; G = null; R = null; }, configurable: true });

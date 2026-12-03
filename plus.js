@@ -40,22 +40,38 @@
   function prochain() { const l = Object.entries(E('dates')).filter(e => e[1] && jours(e[1]) >= 0).sort((a, b) => jours(a[1]) - jours(b[1])); return l[0]; }
 
   // ---------- Accueil et page d'un thème ----------
-  J.accueilExtra = () => {
-    const p = prochain(), top = aReviser()[0], fait = E('seance').d === J.jour(), ch = J.choisis();
-    const pour = ch.length ? ' · sur ta sélection' : '';
-    return `${ch.length ? `<div class="carte selbanniere"><span>🎯 <b>Ta sélection : ${ch.length} thème${ch.length > 1 ? 's' : ''}</b> — tout ce que tu lances porte dessus.</span><span><button class="lien" data-a="choisir">Modifier</button> · <button class="lien" data-a="viderSel">Revenir à tout le programme</button></span></div>` : ''}<div class="modes">
-      <button class="mode principal" data-a="jour"><b>📅 Séance du jour ${fait ? '✔' : ''}</b><span>${fait ? 'Faite aujourd\'hui — tu peux en refaire une' : 'Environ 20 minutes : QCM, schéma, questions ouvertes'}${pour}</span></button>
-      ${J.TEL ? '<button class="mode off-tel" data-a="surprise"><b>🖥️ Jeu de l\'hôpital</b><span>Disponible uniquement sur ordinateur</span></button>' : '<button class="mode" data-a="surprise"><b>🎲 Garde surprise</b><span>Un hôpital, une équipe et des cas tirés au sort</span></button>'}
-      <button class="mode" data-a="nuit"><b>⚡ Quiz rapide</b><span>15 questions tirées au sort${pour}</span></button>
-      <button class="mode" data-a="cours"><b>📖 Cours</b><span>${P().filter(s => I.cours[s.id]).length} fiches complètes · recherche</span></button>
-      <button class="mode" data-a="schemas"><b>🧩 Schémas</b><span>${I.schemas.filter(x => dansP(x.theme)).length} schémas à compléter</span></button>
-      <button class="mode" data-a="ouvertes"><b>✍️ Questions ouvertes</b><span>${I.ouvertes.filter(x => dansP(x.theme)).length} questions type partiel</span></button>
-      <button class="mode" data-a="partiel"><b>📝 Partiel blanc</b><span>Chronométré, note sur 20${pour}</span></button>
-      <button class="mode" data-a="bord"><b>📊 Tableau de bord</b><span>Maîtrise, dates, planning</span></button>
-    </div>
-    ${J.TEL ? '<p class="conseil tel-info">📱 <b>Version téléphone</b> : fiches, quiz, schémas, questions ouvertes, partiel blanc et séance du jour. Le <b>jeu de l\'hôpital en 3D</b> n\'est pas disponible sur téléphone : il se joue sur ordinateur.</p>' : ''}<p class="conseil no-tel">🎮 Simulation : ${J.S.vue === 'dessus' ? 'vue du dessus' : 'vue à la première personne'} · <button class="lien" data-a="vue">${J.S.vue === 'dessus' ? 'passer à la première personne' : 'revenir à la vue du dessus'}</button></p>
-    <p class="conseil">${p ? `⏳ Prochain partiel : <b>${esc(p[0])}</b> dans <b>${jours(p[1])} jour${jours(p[1]) > 1 ? 's' : ''}</b>. ` : '🗓️ Saisis les dates de tes partiels dans le tableau de bord pour avoir un planning. '}${top ? `À travailler en priorité : <button class="lien" data-a="service" data-id="${top.s.id}">${esc(top.s.nom)}</button>.` : ''}</p>`;
+  const banniereSel = () => { const ch = J.choisis(); return ch.length ? `<div class="carte selbanniere"><span>🎯 <b>Ta sélection : ${ch.length} thème${ch.length > 1 ? 's' : ''}</b> — tout ce que tu lances porte dessus.</span><span><button class="lien" data-a="choisir">Modifier</button> · <button class="lien" data-a="viderSel">Revenir à tout le programme</button></span></div>` : ''; };
+  // Onglet Accueil : la séance du jour et ce qui presse
+  J.accueilResume = () => {
+    const p = prochain(), top = aReviser()[0], fait = E('seance').d === J.jour(), err = J.nbErreurs(), pour = J.choisis().length ? ' · sur ta sélection' : '';
+    return `${banniereSel()}
+      <button class="mode principal grande" data-a="jour"><b>📅 Séance du jour ${fait ? '✔' : ''}</b><span>${fait ? 'Faite aujourd\'hui — tu peux en refaire une' : 'Environ 20 minutes : QCM, un schéma, deux questions ouvertes'}${pour}</span><em>${fait ? 'Recommencer' : 'Commencer'} →</em></button>
+      <div class="modes deux">
+        <button class="mode" data-a="nuit"><b>⚡ Quiz rapide</b><span>15 questions${pour}</span></button>
+        ${err ? `<button class="mode" data-a="erreurs"><b>🩹 Mes erreurs</b><span>${err} question${err > 1 ? 's' : ''} à revoir</span></button>` : '<button class="mode" data-a="programme"><b>📚 Mes cours</b><span>Fiches et thèmes</span></button>'}
+      </div>
+      <div class="carte infos">
+        <p>${p ? `⏳ Prochain partiel : <b>${esc(p[0])}</b> dans <b>${jours(p[1])} jour${jours(p[1]) > 1 ? 's' : ''}</b>.` : '🗓️ Ajoute les dates de tes partiels dans l\'onglet <button class="lien" data-a="onglet" data-o="suivi">Suivi</button> pour avoir un planning.'}</p>
+        ${top ? `<p>🎯 À travailler en priorité : <button class="lien" data-a="service" data-id="${top.s.id}">${esc(top.s.nom)}</button></p>` : ''}
+      </div>
+      ${J.TEL ? '<p class="conseil tel-info">📱 Le <b>jeu de l\'hôpital en 3D</b> n\'est pas disponible sur téléphone : il se joue sur ordinateur. Tout le reste fonctionne ici.</p>' : ''}`;
   };
+  // Onglet S'entraîner : toutes les façons de réviser, au même endroit
+  function entrainer() {
+    J.setOnglet('entrainer');
+    const pour = J.choisis().length ? ' · sur ta sélection' : '', err = J.nbErreurs();
+    page(`<h1 class="titre-page">⚡ S'entraîner</h1><p class="sous">Choisis une façon de réviser${J.choisis().length ? ' : tout porte sur ta sélection' : ''}.</p>${banniereSel()}
+      <div class="modes">
+        <button class="mode" data-a="nuit"><b>⚡ Quiz rapide</b><span>15 questions tirées au sort${pour}</span></button>
+        <button class="mode" data-a="erreurs" ${err ? '' : 'disabled'}><b>🩹 Mes erreurs</b><span>${err ? err + ' question' + (err > 1 ? 's' : '') + ' à revoir' : 'Aucune erreur à revoir'}</span></button>
+        <button class="mode" data-a="schemas"><b>🧩 Schémas</b><span>${I.schemas.filter(x => dansP(x.theme)).length} schémas à compléter</span></button>
+        <button class="mode" data-a="ouvertes"><b>✍️ Questions ouvertes</b><span>${I.ouvertes.filter(x => dansP(x.theme)).length} questions type partiel</span></button>
+        <button class="mode" data-a="partiel"><b>📝 Partiel blanc</b><span>Chronométré, note sur 20${pour}</span></button>
+        <button class="mode" data-a="cours"><b>📖 Fiches de cours</b><span>${P().filter(s => I.cours[s.id]).length} fiches · recherche</span></button>
+        ${J.TEL ? '<button class="mode off-tel" data-a="surprise"><b>🖥️ Jeu de l\'hôpital</b><span>Disponible uniquement sur ordinateur</span></button>' : '<button class="mode" data-a="surprise"><b>🎲 Garde à l\'hôpital</b><span>Visite en 3D : hôpital, équipe et cas tirés au sort</span></button>'}
+      </div>
+      <p class="conseil no-tel">🎮 Vue de la garde : ${J.S.vue === 'dessus' ? 'vue du dessus' : 'vue à la première personne'} · <button class="lien" data-a="vue">${J.S.vue === 'dessus' ? 'passer à la première personne' : 'passer à la vue du dessus'}</button></p>`);
+  }
   J.serviceExtra = s => {
     const sc = duTheme(I.schemas, s.id), ou = duTheme(I.ouvertes, s.id);
     return `<div class="actions"><button class="btn second" data-a="fiche" data-id="${s.id}">📖 ${I.cours[s.id] ? 'Fiche de cours complète' : 'Fiche de cours'}</button>
@@ -228,7 +244,7 @@
     if (!qs.length) return;
     PB = { ue, qs, i: 0, rep: {}, fin: Date.now() + d * 60000 };
     pbQuestion();
-    chrono = setInterval(() => { const el = document.getElementById('pb-temps'); if (!el || !PB) return clearInterval(chrono); const r = Math.max(0, PB.fin - Date.now()); el.textContent = Math.floor(r / 60000) + ':' + String(Math.floor(r / 1000) % 60).padStart(2, '0'); el.classList.toggle('urgent', r < 120000); if (!r) pbFin(); }, 500);
+    chrono = setInterval(() => { const el = document.getElementById('pb-temps'); if (J.ecran !== 'partiel') { PB = null; return clearInterval(chrono); } if (!el || !PB) return clearInterval(chrono); const r = Math.max(0, PB.fin - Date.now()); el.textContent = Math.floor(r / 60000) + ':' + String(Math.floor(r / 1000) % 60).padStart(2, '0'); el.classList.toggle('urgent', r < 120000); if (!r) pbFin(); }, 500);
   }
   function pbGarder() { const q = PB.qs[PB.i], inp = document.getElementById('pb-num'); if (q.t === 'num' && inp) { if (inp.value.trim()) PB.rep[PB.i] = inp.value; else delete PB.rep[PB.i]; } }
   function pbQuestion() {
@@ -240,7 +256,7 @@
       <div class="carte"><small class="sources">${esc(s.code || '')} · ${esc(s.nom || '')}</small><h2 class="pb-q">${esc(q.q)}</h2>${q.t === 'multi' ? '<p class="consigne">Plusieurs bonnes réponses.</p>' : ''}${zone}</div>
       <div class="actions"><button class="btn second" data-a="pbva" data-k="${PB.i - 1}" ${PB.i ? '' : 'disabled'}>← Précédente</button>
         ${PB.i < PB.qs.length - 1 ? `<button class="btn" data-a="pbva" data-k="${PB.i + 1}">Suivante →</button>` : ''}<button class="btn ${PB.i < PB.qs.length - 1 ? 'second' : ''}" data-a="pbfin">Rendre ma copie</button></div></div>`;
-    J.ecran = 'plus'; J.app.innerHTML = html; J.majBarre();
+    J.ecran = 'partiel'; J.app.innerHTML = html; J.majBarre();
   }
   const pbJuste = (q, r) => { if (r === undefined) return false; if (q.t === 'num') { const v = parseFloat(String(r).replace(/\s/g, '').replace(',', '.')); return Math.abs(v - q.r) <= (q.tol === undefined ? 0.011 : q.tol); } if (q.t === 'multi') return q.opts.every((o, k) => o.ok === r.includes(k)); return !!(q.opts[r] && q.opts[r].ok); };
   const bonne = q => q.t === 'num' ? J.nb(q.r) + ' ' + (q.u || '') : q.opts.filter(o => o.ok).map(o => o.t).join(' · ');
@@ -288,8 +304,9 @@
   // ---------- Tableau de bord ----------
   const barre = (v, c) => v === null ? '<span class="vide">—</span>' : `<span class="mini" style="--c:${c}"><i style="width:${Math.round(v * 100)}%"></i></span><small>${pct(v)}</small>`;
   function bord() {
+    J.setOnglet('suivi');
     const plan = J.SERVICES.map(s => ({ s, score: (1 - mTheme(s)) * urgence(s.code) })).sort((a, b) => b.score - a.score).slice(0, 4), totalQ = J.SERVICES.reduce((n, s) => n + s.questions.length, 0);
-    page(`${RETOUR}<h1>📊 Tableau de bord</h1>
+    page(`${RETOUR}<h1 class="titre-page">📊 Suivi</h1><p class="sous">Ta progression, les dates de tes partiels et ce qu'il faut revoir. <button class="lien" data-a="badges">🏅 Voir mes badges</button></p>
       <div class="chiffres"><div class="chiffre"><b>${pct(moy(J.SERVICES.map(mTheme)))}</b><span>Maîtrise globale</span></div>
         <div class="chiffre"><b>${Object.keys(J.S.q).length} / ${totalQ}</b><span>QCM déjà vus</span></div>
         <div class="chiffre"><b>${Object.keys(E('sch')).length} / ${I.schemas.length}</b><span>Schémas faits</span></div>
@@ -320,7 +337,7 @@
     partiel, pbgo: pbGo, pbfin: () => { if (!PB) return; pbGarder(); const vides = PB.qs.length - Object.keys(PB.rep).length; if (!vides || confirm('Il reste ' + vides + ' question' + (vides > 1 ? 's' : '') + ' sans réponse. Rendre ta copie quand même ?')) pbFin(); },
     pbva: el => { pbGarder(); PB.i = Math.max(0, Math.min(PB.qs.length - 1, +el.dataset.k)); pbQuestion(); },
     pbrep: el => { const q = PB.qs[PB.i], k = +el.dataset.k; if (q.t === 'multi') { const r = PB.rep[PB.i] || []; PB.rep[PB.i] = r.includes(k) ? r.filter(x => x !== k) : r.concat(k); } else PB.rep[PB.i] = PB.rep[PB.i] === k ? undefined : k; if (PB.rep[PB.i] === undefined) delete PB.rep[PB.i]; pbQuestion(); },
-    jour: seanceDuJour, etape: suite, bord, surprise: () => J.salle(),
+    jour: seanceDuJour, etape: suite, bord, entrainer, surprise: () => J.salle(),
     plein: () => { const el = document.querySelector('.salle'); if (!el) return; if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
   };
   document.addEventListener('input', e => { if (e.target.id === 'rech') document.getElementById('resultats').innerHTML = listeCours(e.target.value); });
