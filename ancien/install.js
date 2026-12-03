@@ -13,4 +13,4 @@ installButton.addEventListener('click',async()=>{
 });
 document.getElementById('close-install').addEventListener('click',()=>installDialog.close());
 installDialog.addEventListener('click',event=>{if(event.target===installDialog){const rect=installDialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)installDialog.close()}});
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+// Service worker retiré : l'ancienne version vit maintenant dans /ancien/ sans mode hors ligne.

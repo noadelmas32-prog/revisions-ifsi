@@ -1,13 +1,12 @@
-# Révisions IFSI
+# Révisions IFSI — Stage à l'hôpital
 
-Site indépendant du projet Pharmacie CIS Samatan.
+Site statique (HTML, CSS, JavaScript), sans compilation.
 
-Site statique : HTML, CSS et JavaScript. Aucun outil de compilation nécessaire.
+- Production : https://revisions-ifsi-qcm-noa.vercel.app
+- Projet Vercel : revisions-ifsi-qcm-noa ; la branche main se publie automatiquement.
+- Source de travail : ~/JARVIS-projets/jeu-ifsi (on recopie ici index.html, game.js, plus.js, style.css, data/, img/, lib/).
+- `ancien/` : l'ancienne version (QCM), toujours accessible sur /ancien/.
+- `sw.js` à la racine ne sert qu'à retirer le cache de l'ancienne version sur les téléphones.
 
-Production : https://revisions-ifsi-qcm-noa.vercel.app
-
-Dépôt : https://github.com/noadelmas32-prog/revisions-ifsi
-Projet Vercel : revisions-ifsi-qcm-noa. La branche main déploie uniquement le site IFSI.
-Le projet pharmacie utilise son propre dépôt cis-samatan et son propre projet Vercel index_v3_cis_samatan.
-
-Les schémas et photos comportent leurs crédits et licences dans le site. Les PDF originaux de l’IFSI sont exclus.
+Ne jamais publier le dossier `cours/` (supports téléchargés de Moodle) ni les fichiers `*.avant-*`.
+Les planches d'anatomie de `img/` sont sous licence libre ; leurs crédits sont dans `img/CREDITS.txt` et sous chaque schéma.

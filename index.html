@@ -1,2 +1,75 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><script>try{const saved=localStorage.getItem('ifsi-theme');const dark=saved==='dark'||saved!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.style.colorScheme=dark?'dark':'light';}catch{document.documentElement.dataset.theme='light';}</script><title>IFSI · Mon espace de révision</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f5fc" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#100f1f" media="(prefers-color-scheme: dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="IFSI QCM"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" href="favicon.svg"></head><body><div class="shell"><aside><div><div class="brand"><span class="brand-mark" aria-hidden="true">✚</span><span class="brand-text">IFSI<span> /</span> mon espace</span></div><div class="sub">Réviser, comprendre, progresser</div></div><nav aria-label="Navigation principale"><button data-page="home" class="active"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span class="nav-long">Tableau de bord</span><span class="nav-short" aria-hidden="true">Accueil</span></button><button data-page="courses"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M9 8h7M9 12h5"/></svg><span class="nav-long">Mes cours</span><span class="nav-short" aria-hidden="true">Cours</span></button><button data-page="atlas" data-secondary><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span class="nav-long">Schémas &amp; photos</span><span class="nav-short" aria-hidden="true">Schémas</span></button><button data-page="practice"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5 11.5 14 16 9"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg><span class="nav-long">Entraînement</span><span class="nav-short" aria-hidden="true">QCM</span></button><button data-page="errors"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8v5M12 16.5v.5"/><path d="M17 3l4 4M21 3l-4 4"/></svg><span class="nav-long">Mes erreurs</span><span class="nav-short" aria-hidden="true">Erreurs</span></button><button data-page="evaluations" data-secondary><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v3H8z"/><path d="M16 4.5h2A1.5 1.5 0 0 1 19.5 6v13.5A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 6 4.5h2"/><path d="M8.5 12h7M8.5 16h4"/></svg><span class="nav-long">Évaluations</span><span class="nav-short" aria-hidden="true">Évals</span></button><button data-page="progress" data-secondary><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="nav-long">Ma progression</span><span class="nav-short" aria-hidden="true">Progrès</span></button><button data-page="backup" data-secondary><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg><span class="nav-long">Ma sauvegarde</span><span class="nav-short" aria-hidden="true">Sauvegarde</span></button><button id="nav-more" type="button" aria-expanded="false" aria-label="Plus de pages"><svg class="nav-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span class="nav-short">Plus</span></button></nav><div class="aside-foot">Ton espace pour avancer à ton rythme.<br><br>Accès libre · sans inscription</div></aside><main><header class="top"><span class="badge">Révisions IFSI</span><div class="profile"><button id="theme-toggle" type="button" aria-pressed="false" aria-label="Activer le mode sombre">☾ Mode sombre</button><span class="badge">Sans compte</span></div></header><section class="global-search" aria-label="Rechercher dans les révisions"><label for="site-search">Rechercher un cours ou des QCM</label><div class="search-field"><span aria-hidden="true">⌕</span><input id="site-search" type="search" placeholder="Ex. : cellule, tissus, éthique…" autocomplete="off" aria-controls="search-results"><button id="search-clear" aria-label="Effacer la recherche" hidden>Effacer</button></div><section id="search-results" class="search-results" aria-label="Résultats de recherche" hidden></section></section><div id="content"></div><footer class="footer"><div class="row"><button id="install-app">Installer l’app</button></div><details><summary>Donner mon avis sur cette version</summary><div class="feedback"><p>Explore les pages puis note ce que tu aimerais garder ou modifier.</p><label for="feedback">Mes remarques</label><textarea id="feedback" placeholder="J’aime… / Je changerais…"></textarea><button id="copy">Copier mes remarques</button><span id="copy-status" role="status"></span></div></details><p class="secret-hint">Psst… un secret se cache sur ce site. Indice : la petite croix n’aime pas qu’on la touche… cinq fois. ✚</p><p id="storage-status" role="status" class="note" style="margin-top:18px">Progression enregistrée sur cet appareil, dans ce navigateur.</p></footer></main></div><dialog id="course-image-dialog" class="image-dialog" aria-labelledby="course-image-title"><div class="row"><h2 id="course-image-title"></h2><button id="course-image-close" aria-label="Fermer l’image">Fermer ✕</button></div><div class="image-dialog-scroll"><img id="course-image-large" alt=""></div><div id="course-image-caption"></div></dialog><dialog id="secret-dialog" class="secret-dialog" aria-labelledby="secret-title"><h2 id="secret-title">🎉 Bravo, tu as trouvé le secret !</h2><img src="images/secret.webp" alt="Photo secrète d’un étudiant de la promo" width="900" height="1200"><p>Garde la cachette pour toi… ou pas 😏</p><button id="secret-close" class="primary">Retour aux révisions</button></dialog><dialog id="install-dialog" aria-labelledby="install-title"><h2 id="install-title">Ajouter à l’écran d’accueil</h2><p id="install-steps"></p><button id="close-install">Compris</button></dialog><script src="data.js"></script><script src="courses.js"></script><script src="interactions.js"></script><script src="app.js"></script><script src="install.js" defer></script><script src="ui.js" defer></script><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script><script defer src="/_vercel/insights/script.js"></script></body></html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+  // Pas de zoom ni de dézoom au doigt (iOS ignore user-scalable=no) ; le site garde sa taille.
+  document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // Le double-tap pour zoomer est coupé par « touch-action: manipulation » dans style.css.
+  // Ancienne version du site : on retire son service worker pour que le téléphone charge bien la nouvelle.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => { if (!r.scope.includes('/ancien/')) r.unregister(); })).catch(() => {});
+</script>
+<title>Stage à l'hôpital — révisions IFSI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏥</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="barre"></header>
+<main id="app"></main>
+<div id="fete" aria-hidden="true"></div>
+<script type="module">
+  // Bibliothèque 3D (three.js, licence MIT). Si elle ne se charge pas, la salle s'affiche en 2D.
+  try { window.THREE = await import('./lib/three.module.min.js'); } catch (e) { console.warn('3D indisponible', e); }
+</script>
+<script defer src="data/domaines.js"></script>
+<!-- Thèmes écrits à partir de tes cours Moodle -->
+<script defer src="data/cours-a1.js"></script>
+<script defer src="data/cours-a2.js"></script>
+<script defer src="data/cours-b1.js"></script>
+<script defer src="data/cours-b3.js"></script>
+<script defer src="data/cours-c1.js"></script>
+<script defer src="data/cours-b2-c2-d.js"></script>
+<script defer src="data/cours-e.js"></script>
+<!-- Fiches complètes, schémas et questions ouvertes -->
+<script defer src="plus.js"></script>
+<script defer src="data/dessin.js"></script>
+<script defer src="data/schemas-b1.js"></script>
+<script defer src="data/plus-b1.js"></script>
+<script defer src="data/schemas-autres.js"></script>
+<script defer src="data/plus-a.js"></script>
+<script defer src="data/plus-b23.js"></script>
+<script defer src="data/plus-cde.js"></script>
+<script defer src="data/rti-outils.js"></script>
+<script defer src="data/rti-coeur.js"></script>
+<script defer src="data/rti-sca.js"></script>
+<script defer src="data/rti-antithrombotiques.js"></script>
+<script defer src="data/rti-mtev.js"></script>
+<script defer src="data/rti-aomi.js"></script>
+<script defer src="data/rti-oap.js"></script>
+<script defer src="data/rti-ic.js"></script>
+<script defer src="data/rti-antihta.js"></script>
+<script defer src="data/rti-diuretiques.js"></script>
+<script defer src="data/rti-hypolipemiants.js"></script>
+<script defer src="data/rti-antiangineux.js"></script>
+<script defer src="data/rti-antiarythmiques.js"></script>
+<script defer src="data/rti-torsades.js"></script>
+<script defer src="data/rti-respiration.js"></script>
+<script defer src="data/rti-asthme.js"></script>
+<script defer src="data/rti-bpco.js"></script>
+<script defer src="data/rti-aerosols.js"></script>
+<script defer src="data/rti-ira.js"></script>
+<script defer src="data/rti-corps-1.js"></script>
+<script defer src="data/rti-corps-2.js"></script>
+<script defer src="data/rti-corps-3.js"></script>
+<script defer src="data/rti-corps-4.js"></script>
+<script defer src="data/rti-corps-5.js"></script>
+<script defer src="data/rti-corps-6.js"></script>
+<script defer src="data/cas.js"></script>
+<script defer src="game.js"></script>
+</body>
+</html>

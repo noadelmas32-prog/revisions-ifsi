@@ -1,0 +1,5 @@
+Planches d'anatomie utilisées dans les schémas à compléter (légendes retirées ou masquées).
+
+coeur-coupe.svg — « Diagram of the human heart (no labels) », Stenemo d'après Wapcaplet, CC BY-SA 4.0, Wikimedia Commons.
+coeur-conduction.jpg — « Conduction System of the Heart Unlabeled », Andrewmeyerson, CC BY-SA 3.0, Wikimedia Commons.
+ecg-precordiales-3.svg — « Precordial Leads 3 », Jmarchn, CC BY-SA 3.0, Wikimedia Commons.

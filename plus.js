@@ -1,0 +1,332 @@
+/* Modes ajoutés au jeu : Cours, Schémas à compléter, Questions ouvertes, Partiel blanc, Séance du jour, Tableau de bord.
+   Le contenu (fiches, schémas, questions) est dans data/plus-*.js. */
+(() => {
+  'use strict';
+  const J = window.JEU = window.JEU || {};
+  const I = window.IFSI = window.IFSI || { services: [] };
+  I.cours = I.cours || {}; I.schemas = I.schemas || []; I.ouvertes = I.ouvertes || [];
+
+  // ---------- Outils ----------
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const E = k => (J.S[k] = J.S[k] || (k === 'partiels' ? [] : {}));
+  const page = html => { clearInterval(chrono); J.ecran = 'plus'; J.app.innerHTML = html; J.majBarre(); window.scrollTo(0, 0); };
+  const RETOUR = '<button class="lien retour" data-a="accueil">← Retour à l\'hôpital</button>';
+  const theme = id => J.SERVICES.find(s => s.id === id);
+  const P = () => J.perim();
+  const dansP = id => P().some(s => s.id === id);
+  const UES = () => [...new Set(P().map(s => s.code))];
+  const UEStout = () => [...new Set(J.SERVICES.map(s => s.code))];
+  const duTheme = (liste, id) => liste.filter(x => x.theme === id);
+  const jours = d => Math.round((new Date(d + 'T00:00:00') - new Date(J.jour() + 'T00:00:00')) / 864e5);
+  const pct = x => Math.round(x * 100) + ' %';
+  const moy = a => a.length ? a.reduce((n, x) => n + x, 0) / a.length : 0;
+  function distance(a, b) { // nombre de fautes de frappe entre deux mots
+    const m = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) m[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return m[a.length][b.length];
+  }
+  const memeMot = (saisi, t) => { const v = norm(saisi); if (!v) return false; return [t.n].concat(t.alt || []).some(x => { const n = norm(x); return n === v || (n.length > 5 && distance(n, v) <= 1); }); };
+  let chrono = null;
+
+  // ---------- Maîtrise et planning ----------
+  const mQcm = s => J.maitrise(s);
+  const mSch = s => { const l = duTheme(I.schemas, s.id); return l.length ? moy(l.map(x => (E('sch')[x.id] || {}).best || 0)) : null; };
+  const mOuv = s => { const l = duTheme(I.ouvertes, s.id); return l.length ? moy(l.map(x => (E('ouv')[x.id] || {}).p || 0)) : null; };
+  function mTheme(s) { const a = mQcm(s), b = mSch(s), c = mOuv(s); let t = a * 0.6, p = 0.6; if (b !== null) { t += b * 0.2; p += 0.2; } if (c !== null) { t += c * 0.2; p += 0.2; } return t / p; }
+  const urgence = code => { const d = E('dates')[code]; if (!d) return 1; const j = jours(d); return j < 0 ? 0.2 : 1 + 30 / (j + 4); };
+  const aReviser = () => P().map(s => ({ s, score: (1 - mTheme(s)) * urgence(s.code) })).sort((a, b) => b.score - a.score);
+  function prochain() { const l = Object.entries(E('dates')).filter(e => e[1] && jours(e[1]) >= 0).sort((a, b) => jours(a[1]) - jours(b[1])); return l[0]; }
+
+  // ---------- Accueil et page d'un thème ----------
+  J.accueilExtra = () => {
+    const p = prochain(), top = aReviser()[0], fait = E('seance').d === J.jour(), ch = J.choisis();
+    const pour = ch.length ? ' · sur ta sélection' : '';
+    return `${ch.length ? `<div class="carte selbanniere"><span>🎯 <b>Ta sélection : ${ch.length} thème${ch.length > 1 ? 's' : ''}</b> — tout ce que tu lances porte dessus.</span><span><button class="lien" data-a="choisir">Modifier</button> · <button class="lien" data-a="viderSel">Revenir à tout le programme</button></span></div>` : ''}<div class="modes">
+      <button class="mode principal" data-a="jour"><b>📅 Séance du jour ${fait ? '✔' : ''}</b><span>${fait ? 'Faite aujourd\'hui — tu peux en refaire une' : 'Environ 20 minutes : QCM, schéma, questions ouvertes'}${pour}</span></button>
+      ${J.TEL ? '<button class="mode off-tel" data-a="surprise"><b>🖥️ Jeu de l\'hôpital</b><span>Disponible uniquement sur ordinateur</span></button>' : '<button class="mode" data-a="surprise"><b>🎲 Garde surprise</b><span>Un hôpital, une équipe et des cas tirés au sort</span></button>'}
+      <button class="mode" data-a="nuit"><b>⚡ Quiz rapide</b><span>15 questions tirées au sort${pour}</span></button>
+      <button class="mode" data-a="cours"><b>📖 Cours</b><span>${P().filter(s => I.cours[s.id]).length} fiches complètes · recherche</span></button>
+      <button class="mode" data-a="schemas"><b>🧩 Schémas</b><span>${I.schemas.filter(x => dansP(x.theme)).length} schémas à compléter</span></button>
+      <button class="mode" data-a="ouvertes"><b>✍️ Questions ouvertes</b><span>${I.ouvertes.filter(x => dansP(x.theme)).length} questions type partiel</span></button>
+      <button class="mode" data-a="partiel"><b>📝 Partiel blanc</b><span>Chronométré, note sur 20${pour}</span></button>
+      <button class="mode" data-a="bord"><b>📊 Tableau de bord</b><span>Maîtrise, dates, planning</span></button>
+    </div>
+    ${J.TEL ? '<p class="conseil tel-info">📱 <b>Version téléphone</b> : fiches, quiz, schémas, questions ouvertes, partiel blanc et séance du jour. Le <b>jeu de l\'hôpital en 3D</b> n\'est pas disponible sur téléphone : il se joue sur ordinateur.</p>' : ''}<p class="conseil no-tel">🎮 Simulation : ${J.S.vue === 'dessus' ? 'vue du dessus' : 'vue à la première personne'} · <button class="lien" data-a="vue">${J.S.vue === 'dessus' ? 'passer à la première personne' : 'revenir à la vue du dessus'}</button></p>
+    <p class="conseil">${p ? `⏳ Prochain partiel : <b>${esc(p[0])}</b> dans <b>${jours(p[1])} jour${jours(p[1]) > 1 ? 's' : ''}</b>. ` : '🗓️ Saisis les dates de tes partiels dans le tableau de bord pour avoir un planning. '}${top ? `À travailler en priorité : <button class="lien" data-a="service" data-id="${top.s.id}">${esc(top.s.nom)}</button>.` : ''}</p>`;
+  };
+  J.serviceExtra = s => {
+    const sc = duTheme(I.schemas, s.id), ou = duTheme(I.ouvertes, s.id);
+    return `<div class="actions"><button class="btn second" data-a="fiche" data-id="${s.id}">📖 ${I.cours[s.id] ? 'Fiche de cours complète' : 'Fiche de cours'}</button>
+      ${sc.length ? `<button class="btn second" data-a="schemas" data-id="${s.id}">🧩 Schémas (${sc.length})</button>` : ''}
+      ${ou.length ? `<button class="btn second" data-a="ouvertes" data-id="${s.id}">✍️ Questions ouvertes (${ou.length})</button>` : ''}</div>`;
+  };
+
+  // ---------- Mode Cours ----------
+  const texteFiche = s => { const c = I.cours[s.id]; return norm([s.nom, s.ue, (s.fiche || []).join(' '), c ? JSON.stringify(c) : ''].join(' ')); };
+  function listeCours(q) {
+    const mots = norm(q || '').split(' ').filter(Boolean);
+    const l = (mots.length ? J.SERVICES : P()).filter(s => !mots.length || mots.every(m => texteFiche(s).includes(m)));
+    if (!l.length) return '<p class="conseil">Aucune fiche ne contient ces mots.</p>';
+    return UEStout().map(code => { const t0 = l.filter(s => s.code === code); if (!t0.length) return '';
+      return `<h3 class="ue-titre">${esc(code)} · ${esc(t0[0].ue)}</h3>` + J.groupes(t0).map(gr => { const t = gr.l; return `${J.groupes(t0).length > 1 || gr.k !== 'ifsi' ? `<p class="groupe-tete"><span>${esc(gr.t)}</span></p>` : ''}<div class="liste">${t.map(s => `<button class="ligne" data-a="fiche" data-id="${s.id}">
+        <span class="ico">${s.icone}</span><span><b>${esc(s.nom)}</b><small>${I.cours[s.id] ? 'Fiche complète' : 'Fiche mémo (fiche complète à venir)'}${E('lu')[s.id] ? ' · lue le ' + E('lu')[s.id].split('-').reverse().join('/') : ''}</small></span></button>`).join('')}</div>`; }).join(''); }).join('');
+  }
+  function cours() {
+    page(`${RETOUR}<h1>📖 Cours</h1><p class="sous">Tes fiches, rangées par UE puis par chapitre${J.choisis().length ? ' — seulement ta sélection (la recherche, elle, fouille tout)' : ''}.</p>
+      <input id="rech" class="rech" type="search" placeholder="Chercher un mot dans toutes les fiches (ex. : troponine, rôle propre, Fawcett)" autocomplete="off">
+      <div id="resultats">${listeCours('')}</div>`);
+  }
+  const liste = a => a && a.length ? '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '';
+  function fiche(id) {
+    const s = theme(id); if (!s) return cours();
+    const c = I.cours[id];
+    let corps;
+    if (!c) corps = `<p class="conseil">La fiche complète de ce thème arrive. En attendant, voici la fiche mémo.</p><div class="carte fiche">${liste(s.fiche.map(esc))}</div>`;
+    else corps = `
+      <section class="bloc essentiel"><h2>L'essentiel en quelques lignes</h2>${liste(c.essentiel)}</section>
+      ${c.sections.map(x => `<section class="bloc"><h2>${x.h}</h2>${(x.p || []).map(p => '<p>' + p + '</p>').join('')}
+        ${x.def ? '<dl>' + x.def.map(d => `<dt>${d[0]}</dt><dd>${d[1]}</dd>`).join('') + '</dl>' : ''}${liste(x.l)}
+        ${x.tab ? `<div class="tabwrap"><table><thead><tr>${x.tab.h.map(h => '<th>' + h + '</th>').join('')}</tr></thead><tbody>${x.tab.r.map(r => '<tr>' + r.map(v => '<td>' + v + '</td>').join('') + '</tr>').join('')}</tbody></table></div>` : ''}
+        ${x.note ? '<p class="note">' + x.note + '</p>' : ''}</section>`).join('')}
+      ${c.chiffres ? `<section class="bloc"><h2>Chiffres et dates à connaître</h2><div class="chiffres">${c.chiffres.map(x => `<div class="chiffre"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></section>` : ''}
+      ${c.pieges ? `<section class="bloc pieges"><h2>⚠️ Pièges classiques</h2>${liste(c.pieges)}</section>` : ''}
+      ${c.cas ? `<section class="bloc"><h2>Cas concrets du cours</h2>${c.cas.map(x => `<details><summary>${x.t}</summary>${liste(x.r)}</details>`).join('')}</section>` : ''}
+      <section class="bloc retenir"><h2>À retenir</h2>${liste(c.retenir)}</section>
+      ${c.doutes ? `<section class="bloc doutes"><h2>Points à vérifier avec tes formateurs</h2>${liste(c.doutes)}</section>` : ''}`;
+    page(`<div class="noprint"><button class="lien retour" data-a="cours">← Toutes les fiches</button></div>
+      <article class="cours" style="--c:${s.couleur}"><header><div class="code">${esc(s.code)} · ${esc(s.ue)}</div><h1>${s.icone} ${esc(s.nom)}</h1>
+        <p class="sources">Sources : ${(s.sources || []).map(esc).join(' · ')}</p></header>${corps}</article>
+      <div class="actions noprint"><button class="btn" data-a="lu" data-id="${id}">✔ J'ai lu cette fiche</button><button class="btn second" data-a="imprimer">🖨️ Imprimer</button>
+        <button class="btn second" data-a="service" data-id="${id}">🎮 M'entraîner sur ce thème</button></div>`);
+  }
+
+  // ---------- Schémas à compléter ----------
+  function svgSchema(sc, st) {
+    const [w, h] = sc.vb;
+    let fils = '', cases = '';
+    sc.trous.forEach((t, i) => {
+      const tw = t.w || 150, th = t.h || 28, vu = st.tout || st.rempli[i];
+      if (t.px !== undefined) fils += `<line x1="${t.x}" y1="${t.y}" x2="${t.px}" y2="${t.py}" class="fil"/><circle cx="${t.px}" cy="${t.py}" r="4" class="pt"/>`;
+      cases += `<g class="trou ${vu ? 'ok' : ''} ${st.faux === i ? 'faux' : ''}" data-a="trou" data-i="${i}"><rect x="${t.x - tw / 2}" y="${t.y - th / 2}" width="${tw}" height="${th}" rx="8"/>
+        <text x="${t.x}" y="${t.y + 4.5}" text-anchor="middle">${vu ? esc(t.n) : i + 1}</text></g>`;
+    });
+    return `<svg viewBox="0 0 ${w} ${h}" class="schema" xmlns="http://www.w3.org/2000/svg">${sc.fond || ''}${fils}${cases}</svg>`;
+  }
+  let SC = null;
+  function schemas(id) {
+    const l = id ? duTheme(I.schemas, id) : I.schemas.filter(x => dansP(x.theme));
+    page(`${RETOUR}<h1>🧩 Schémas à compléter</h1><p class="sous">Trois façons de jouer : placer les étiquettes, écrire les noms, cliquer la bonne case.</p>
+      ${!l.length ? '<p class="conseil">Pas encore de schéma pour ce thème.</p>' : UES().map(code => { const t = l.filter(x => (theme(x.theme) || {}).code === code); if (!t.length) return '';
+        return `<h3 class="ue-titre">${esc(code)}</h3><div class="liste">${t.map(x => { const b = (E('sch')[x.id] || {}).best; return `<button class="ligne" data-a="schema" data-id="${x.id}"><span class="ico">🧩</span>
+          <span><b>${esc(x.titre)}</b><small>${x.trous.length} éléments · ${b === undefined ? 'jamais fait' : 'meilleur score ' + pct(b)}</small></span></button>`; }).join('')}</div>`; }).join('')}`);
+  }
+  function schema(id, mode) {
+    const sc = I.schemas.find(x => x.id === id); if (!sc) return schemas();
+    if (!mode) {
+      return page(`<button class="lien retour" data-a="schemas">← Tous les schémas</button><h1>${esc(sc.titre)}</h1><p class="sources">Source : ${esc(sc.source || '')}</p>
+        <div class="actions"><button class="btn" data-a="schema" data-id="${id}" data-m="placer">🏷️ Placer les étiquettes</button>
+        <button class="btn second" data-a="schema" data-id="${id}" data-m="ecrire">⌨️ Écrire les noms</button>
+        <button class="btn second" data-a="schema" data-id="${id}" data-m="cliquer">👆 Cliquer la bonne case</button></div>
+        ${svgSchema(sc, { rempli: {}, tout: false })}<p class="conseil">Observe bien le schéma, puis choisis un mode. Les numéros remplacent les noms.</p>`);
+    }
+    SC = { sc, mode, rempli: {}, erreurs: 0, faux: null, choix: null, ordre: J.melange(sc.trous.map((_, i) => i)), k: 0, fini: false };
+    dessinerSchema();
+  }
+  function dessinerSchema() {
+    const { sc, mode } = SC, reste = SC.ordre.filter(i => !SC.rempli[i]);
+    let outil = '';
+    if (mode === 'placer') outil = `<p class="consigne">Fais glisser une étiquette sur sa case, ou touche l'étiquette puis la case.</p><div class="etiquettes">${reste.map(i => `<button class="etiq ${SC.choix === i ? 'sel' : ''}" draggable="true" data-a="etiq" data-i="${i}">${esc(sc.trous[i].n)}</button>`).join('')}</div>`;
+    else if (mode === 'cliquer') outil = reste.length ? `<p class="demande">Où se trouve : <b>${esc(sc.trous[reste[0]].n)}</b> ?</p>` : '';
+    else outil = `<p class="consigne">Écris le nom de chaque case numérotée, puis vérifie.</p><div class="saisies">${sc.trous.map((t, i) => `<label><span>${i + 1}</span><input data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join('')}</div>
+        <div class="actions"><button class="btn" data-a="verifier">Vérifier</button></div>`;
+    page(`<button class="lien retour" data-a="schema" data-id="${sc.id}">← Changer de mode</button><h1>${esc(sc.titre)}</h1>
+      <div class="sc-zone">${svgSchema(sc, SC)}</div>${outil}<div id="sc-fin"></div>`);
+    if (!reste.length && mode !== 'ecrire') finSchema();
+  }
+  function poser(i, cible) { // i = étiquette choisie, cible = case visée
+    const { sc } = SC;
+    if (SC.rempli[cible]) return;
+    if (norm(sc.trous[i].n) === norm(sc.trous[cible].n)) { SC.rempli[cible] = true; SC.faux = null; SC.choix = null; J.bip(true); }
+    else { SC.erreurs++; SC.faux = cible; J.bip(false); }
+    dessinerSchema();
+  }
+  function verifierSchema() {
+    const { sc } = SC; let bons = 0;
+    document.querySelectorAll('.saisies input').forEach(inp => { const i = +inp.dataset.i, ok = memeMot(inp.value, sc.trous[i]); if (ok) bons++; inp.disabled = true; inp.parentNode.classList.add(ok ? 'juste' : 'faux'); if (!ok) inp.value = (inp.value ? inp.value + ' → ' : '→ ') + sc.trous[i].n; });
+    SC.erreurs = sc.trous.length - bons; SC.tout = true;
+    document.querySelector('.sc-zone').innerHTML = svgSchema(sc, SC);
+    document.querySelector('[data-a="verifier"]').remove();
+    finSchema();
+  }
+  function finSchema() {
+    if (SC.fini) return; SC.fini = true;
+    const { sc } = SC, p = Math.max(0, 1 - SC.erreurs / sc.trous.length), st = E('sch')[sc.id] || (E('sch')[sc.id] = { best: 0, n: 0 });
+    st.best = Math.max(st.best, p); st.n++; st.d = J.jour();
+    const gain = Math.round(p * 30); J.S.xp += gain; J.sauver(); J.majBarre(); if (p >= 0.8) J.fete();
+    document.getElementById('sc-fin').innerHTML = `<div class="verdict ${p >= 0.6 ? 'ok' : 'ko'}"><h3>${p === 1 ? 'Schéma parfait !' : p >= 0.6 ? 'Schéma complété' : 'À retravailler'} · ${pct(p)} · +${gain} pts</h3>
+      <p>${SC.erreurs ? SC.erreurs + ' erreur' + (SC.erreurs > 1 ? 's' : '') + '. Regarde bien le schéma complet ci-dessus.' : 'Aucune erreur.'}</p>
+      <div class="actions">${J.seance ? '<button class="btn" data-a="etape">Suite de la séance →</button>' : ''}<button class="btn ${J.seance ? 'second' : ''}" data-a="schema" data-id="${sc.id}">↻ Refaire dans un autre mode</button>
+      <button class="btn second" data-a="schemas">Autres schémas</button></div></div>`;
+  }
+
+  // ---------- Questions ouvertes ----------
+  let OU = null;
+  function ouvertes(id) {
+    const l = id ? duTheme(I.ouvertes, id) : I.ouvertes.filter(x => dansP(x.theme));
+    page(`${RETOUR}<h1>✍️ Questions ouvertes</h1><p class="sous">Tu rédiges, puis tu compares avec la réponse attendue et tu coches toi-même les éléments que tu avais.</p>
+      ${l.length ? `<div class="actions"><button class="btn" data-a="serie" data-id="${id || ''}">▶ Série de 3 questions</button></div>` : '<p class="conseil">Pas encore de question ouverte pour ce thème.</p>'}
+      ${UES().map(code => { const t = l.filter(x => (theme(x.theme) || {}).code === code); if (!t.length) return '';
+        return `<h3 class="ue-titre">${esc(code)}</h3><div class="liste">${t.map(x => { const st = E('ouv')[x.id]; return `<button class="ligne" data-a="ouverte" data-id="${x.id}"><span class="ico">${x.cas ? '🩺' : '✍️'}</span>
+          <span><b>${esc(x.q.length > 110 ? x.q.slice(0, 110) + '…' : x.q)}</b><small>${esc((theme(x.theme) || {}).nom || '')} · ${st ? 'auto-évaluation ' + pct(st.p) : 'jamais faite'}</small></span></button>`; }).join('')}</div>`; }).join('')}`);
+  }
+  const choisirOuvertes = (n, id) => { const l = id ? duTheme(I.ouvertes, id) : I.ouvertes.filter(x => dansP(x.theme)); return J.melange(l).sort((a, b) => ((E('ouv')[a.id] || {}).p || -1) - ((E('ouv')[b.id] || {}).p || -1)).slice(0, n).map(x => x.id); };
+  function ouverte(id) {
+    const o = I.ouvertes.find(x => x.id === id); if (!o) return ouvertes();
+    const s = theme(o.theme) || {};
+    page(`<button class="lien retour" data-a="ouvertes">← Toutes les questions</button>
+      <div class="carte ouverte"><div class="code">${esc(s.code || '')} · ${esc(s.nom || '')}${OU ? ' · question ' + (OU.i + 1) + ' / ' + OU.ids.length : ''}</div>
+        ${o.cas ? `<p class="situation">${o.cas}</p>` : ''}<h2>${esc(o.q)}</h2>
+        <textarea id="rep" rows="7" placeholder="Rédige ta réponse comme le jour du partiel…"></textarea>
+        <div class="actions"><button class="btn" data-a="corriger" data-id="${id}">Voir la réponse attendue</button></div><div id="corrige"></div></div>`);
+    document.getElementById('rep').focus();
+  }
+  function corriger(id) {
+    const o = I.ouvertes.find(x => x.id === id); if (!o) return;
+    document.getElementById('rep').readOnly = true; document.querySelector('[data-a="corriger"]').remove();
+    document.getElementById('corrige').innerHTML = `<div class="attendu"><h3>Réponse attendue</h3><p>${o.attendu}</p><p class="sources">Source : ${esc(o.src || '')}</p>
+      <h3>Coche les éléments présents dans ta réponse</h3><div class="cles">${o.cles.map((c, i) => `<label><input type="checkbox" data-k="${i}"> <span>${c}</span></label>`).join('')}</div>
+      <div class="actions"><button class="btn" data-a="noter" data-id="${id}">Enregistrer mon auto-évaluation</button></div></div>`;
+  }
+  function noter(id) {
+    const o = I.ouvertes.find(x => x.id === id), n = document.querySelectorAll('.cles input:checked').length, p = n / o.cles.length;
+    const st = E('ouv')[id] || (E('ouv')[id] = { n: 0 }); st.p = p; st.n++; st.d = J.jour();
+    const gain = Math.round(p * 20); J.S.xp += gain; J.sauver(); J.majBarre();
+    const suivant = OU && OU.i < OU.ids.length - 1;
+    document.querySelector('[data-a="noter"]').parentNode.innerHTML = `<p class="note"><b>${n} / ${o.cles.length} éléments · +${gain} pts.</b> ${p < 0.6 ? 'Relis la fiche de cours, puis refais cette question dans quelques jours.' : 'Bien. Elle reviendra plus tard pour vérifier que ça tient.'}</p>
+      ${suivant ? '<button class="btn" data-a="ouvsuiv">Question suivante →</button>' : J.seance ? '<button class="btn" data-a="etape">Suite de la séance →</button>' : '<button class="btn" data-a="ouvertes">Autres questions</button>'}
+      <button class="btn second" data-a="fiche" data-id="${o.theme}">📖 Revoir la fiche</button>`;
+  }
+
+  // ---------- Partiel blanc ----------
+  let PB = null;
+  function partiel() {
+    PB = null;
+    const h = E('partiels');
+    page(`${RETOUR}<h1>📝 Partiel blanc</h1><p class="sous">Comme le jour J : pas de correction pendant l'épreuve, note sur 20 et corrigé détaillé à la fin.</p>
+      <div class="carte reglages"><label>UE<select id="pb-ue"><option value="">${J.choisis().length ? 'Toute ma sélection' : 'Toutes les UE'}</option>${UES().map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+        <label>Nombre de questions<select id="pb-n"><option>10</option><option selected>20</option><option>30</option><option>40</option></select></label>
+        <label>Durée<select id="pb-d"><option value="10">10 minutes</option><option value="20" selected>20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></label>
+        <button class="btn" data-a="pbgo">Commencer l'épreuve</button></div>
+      ${h.length ? `<h3 class="ue-titre">Tes derniers partiels blancs</h3><div class="tabwrap"><table><thead><tr><th>Date</th><th>UE</th><th>Note</th></tr></thead><tbody>${h.slice(-8).reverse().map(x => `<tr><td>${x.d.split('-').reverse().join('/')}</td><td>${esc(x.ue || 'Toutes')}</td><td><b>${x.note} / 20</b></td></tr>`).join('')}</tbody></table></div>` : ''}`);
+  }
+  function pbGo() {
+    const ue = document.getElementById('pb-ue').value, n = +document.getElementById('pb-n').value, d = +document.getElementById('pb-d').value;
+    const banque = P().filter(s => !ue || s.code === ue).flatMap(J.toutes);
+    const qs = J.melange(banque).slice(0, n).map(J.preparer);
+    if (!qs.length) return;
+    PB = { ue, qs, i: 0, rep: {}, fin: Date.now() + d * 60000 };
+    pbQuestion();
+    chrono = setInterval(() => { const el = document.getElementById('pb-temps'); if (!el || !PB) return clearInterval(chrono); const r = Math.max(0, PB.fin - Date.now()); el.textContent = Math.floor(r / 60000) + ':' + String(Math.floor(r / 1000) % 60).padStart(2, '0'); el.classList.toggle('urgent', r < 120000); if (!r) pbFin(); }, 500);
+  }
+  function pbGarder() { const q = PB.qs[PB.i], inp = document.getElementById('pb-num'); if (q.t === 'num' && inp) { if (inp.value.trim()) PB.rep[PB.i] = inp.value; else delete PB.rep[PB.i]; } }
+  function pbQuestion() {
+    const q = PB.qs[PB.i], s = theme(q.sid) || {}, r = PB.rep[PB.i];
+    const zone = q.t === 'num' ? `<div class="saisie"><input id="pb-num" inputmode="decimal" autocomplete="off" value="${esc(r || '')}" placeholder="Ta réponse"><span>${esc(q.u || '')}</span></div>`
+      : `<div class="choix ${q.t === 'vf' ? 'vf' : ''}">${q.opts.map((o, k) => `<button data-a="pbrep" data-k="${k}" class="${(q.t === 'multi' ? (r || []).includes(k) : r === k) ? 'sel' : ''}"><span>${esc(o.t)}</span></button>`).join('')}</div>`;
+    const html = `<div class="garde"><div class="g-haut"><b>Question ${PB.i + 1} / ${PB.qs.length}</b><span class="etat" id="pb-temps">…</span></div>
+      <div class="grille-pb">${PB.qs.map((_, k) => `<button data-a="pbva" data-k="${k}" class="${k === PB.i ? 'ici' : ''} ${PB.rep[k] !== undefined && !(Array.isArray(PB.rep[k]) && !PB.rep[k].length) ? 'fait' : ''}">${k + 1}</button>`).join('')}</div>
+      <div class="carte"><small class="sources">${esc(s.code || '')} · ${esc(s.nom || '')}</small><h2 class="pb-q">${esc(q.q)}</h2>${q.t === 'multi' ? '<p class="consigne">Plusieurs bonnes réponses.</p>' : ''}${zone}</div>
+      <div class="actions"><button class="btn second" data-a="pbva" data-k="${PB.i - 1}" ${PB.i ? '' : 'disabled'}>← Précédente</button>
+        ${PB.i < PB.qs.length - 1 ? `<button class="btn" data-a="pbva" data-k="${PB.i + 1}">Suivante →</button>` : ''}<button class="btn ${PB.i < PB.qs.length - 1 ? 'second' : ''}" data-a="pbfin">Rendre ma copie</button></div></div>`;
+    J.ecran = 'plus'; J.app.innerHTML = html; J.majBarre();
+  }
+  const pbJuste = (q, r) => { if (r === undefined) return false; if (q.t === 'num') { const v = parseFloat(String(r).replace(/\s/g, '').replace(',', '.')); return Math.abs(v - q.r) <= (q.tol === undefined ? 0.011 : q.tol); } if (q.t === 'multi') return q.opts.every((o, k) => o.ok === r.includes(k)); return !!(q.opts[r] && q.opts[r].ok); };
+  const bonne = q => q.t === 'num' ? J.nb(q.r) + ' ' + (q.u || '') : q.opts.filter(o => o.ok).map(o => o.t).join(' · ');
+  function pbFin() {
+    if (!PB) return; pbGarder(); clearInterval(chrono);
+    const P = PB; PB = null;
+    const res = P.qs.map((q, k) => ({ q, r: P.rep[k], ok: pbJuste(q, P.rep[k]) })), bons = res.filter(x => x.ok).length, note = Math.round(bons / P.qs.length * 200) / 10;
+    res.forEach(x => { if (!x.q.id) return; const st = J.S.q[x.q.id] || (J.S.q[x.q.id] = { b: 0, ok: 0, ko: 0 }); if (x.ok) { st.ok++; st.b = Math.min(3, st.b + 1); } else { st.ko++; st.b = 0; } st.d = J.jour(); });
+    E('partiels').push({ d: J.jour(), ue: P.ue, note, n: P.qs.length }); J.S.xp += bons * 8; J.sauver(); if (note >= 14) J.fete();
+    const dit = x => x.r === undefined ? 'pas de réponse' : x.q.t === 'num' ? x.r : x.q.t === 'multi' ? x.r.map(k => x.q.opts[k].t).join(' · ') || 'pas de réponse' : x.q.opts[x.r].t;
+    page(`${RETOUR}<div class="bilan"><div class="gros">${note >= 14 ? '🏆' : note >= 10 ? '💪' : '📖'}</div><h1>${note} / 20</h1><p class="sous">${bons} bonnes réponses sur ${P.qs.length}${P.ue ? ' · ' + esc(P.ue) : ''} · +${bons * 8} pts</p>
+      <div class="actions" style="justify-content:center"><button class="btn" data-a="partiel">↻ Nouveau partiel blanc</button><button class="btn second" data-a="bord">📊 Tableau de bord</button></div>
+      <div class="carte corrige"><h3>Corrigé détaillé</h3>${res.map((x, k) => `<div class="err ${x.ok ? 'bon' : ''}"><b>${k + 1}. ${esc(x.q.q)}</b>
+        <small>Ta réponse : ${esc(dit(x))} ${x.ok ? '✔' : '✘'}</small>${x.ok ? '' : `<span>✔ ${esc(bonne(x.q))}</span>`}<small>${esc(x.q.e || '')}</small></div>`).join('')}</div></div>`);
+  }
+
+  // ---------- Séance du jour ----------
+  const delai = b => [1, 2, 5, 12][b] || 1;
+  function prioriteQ(q) { const st = J.S.q[q.id], s = theme(q.sid) || {}; let p = Math.random() * 0.8 + urgence(s.code) * 0.6; if (!st) return p + 1.2; const age = st.d ? -jours(st.d) : 30; return p + (age >= delai(st.b) ? 2 + (3 - st.b) * 0.3 : -1); }
+  function seanceDuJour() {
+    const qcm = P().flatMap(J.toutes).map(q => ({ q, p: prioriteQ(q) })).sort((a, b) => b.p - a.p).slice(0, 12).map(x => x.q);
+    const sc = J.melange(I.schemas.filter(x => dansP(x.theme))).sort((a, b) => ((E('sch')[a.id] || {}).best || -1) - ((E('sch')[b.id] || {}).best || -1))[0];
+    const etapes = [{ t: 'qcm', l: qcm }]; if (sc) etapes.push({ t: 'schema', id: sc.id }); const ou = choisirOuvertes(2); if (ou.length) etapes.push({ t: 'ouvertes', ids: ou });
+    J.seance = { etapes, i: -1 };
+    page(`${RETOUR}<div class="bilan"><div class="gros">📅</div><h1>Ta séance du jour</h1>
+      <p class="sous">Le jeu a choisi ce que tu as raté, pas encore vu, ou pas revu depuis longtemps, en tenant compte des dates de tes partiels${J.choisis().length ? ', <b>dans ta sélection</b>' : ''}.</p>
+      <div class="gains"><div class="chiffre"><b>${qcm.length}</b><span>QCM</span></div>${sc ? '<div class="chiffre"><b>1</b><span>Schéma</span></div>' : ''}${ou.length ? `<div class="chiffre"><b>${ou.length}</b><span>Questions ouvertes</span></div>` : ''}</div>
+      <div class="actions" style="justify-content:center"><button class="btn" data-a="etape">▶ Commencer</button></div></div>`);
+  }
+  function suite() {
+    const se = J.seance; if (!se) return J.accueil();
+    se.i++;
+    const e = se.etapes[se.i];
+    if (!e) {
+      J.seance = null; OU = null; E('seance').d = J.jour(); J.S.xp += 40; J.sauver(); J.fete();
+      return page(`${RETOUR}<div class="bilan"><div class="gros">🎉</div><h1>Séance du jour terminée !</h1><p class="sous">+40 pts de prime. Reviens demain : les questions ratées aujourd'hui reviendront en premier.</p>
+        <div class="actions" style="justify-content:center"><button class="btn" data-a="accueil">🏥 Retour à l'hôpital</button><button class="btn second" data-a="bord">📊 Tableau de bord</button></div></div>`);
+    }
+    if (e.t === 'qcm') return J.lancer('jour', e.l);
+    if (e.t === 'schema') return schema(e.id, 'placer');
+    OU = { ids: e.ids, i: 0 }; ouverte(e.ids[0]);
+  }
+  J.suiteBilan = mode => J.seance && mode === 'jour' ? '<button class="btn" data-a="etape">Suite de la séance →</button>' : '';
+
+  // ---------- Tableau de bord ----------
+  const barre = (v, c) => v === null ? '<span class="vide">—</span>' : `<span class="mini" style="--c:${c}"><i style="width:${Math.round(v * 100)}%"></i></span><small>${pct(v)}</small>`;
+  function bord() {
+    const plan = J.SERVICES.map(s => ({ s, score: (1 - mTheme(s)) * urgence(s.code) })).sort((a, b) => b.score - a.score).slice(0, 4), totalQ = J.SERVICES.reduce((n, s) => n + s.questions.length, 0);
+    page(`${RETOUR}<h1>📊 Tableau de bord</h1>
+      <div class="chiffres"><div class="chiffre"><b>${pct(moy(J.SERVICES.map(mTheme)))}</b><span>Maîtrise globale</span></div>
+        <div class="chiffre"><b>${Object.keys(J.S.q).length} / ${totalQ}</b><span>QCM déjà vus</span></div>
+        <div class="chiffre"><b>${Object.keys(E('sch')).length} / ${I.schemas.length}</b><span>Schémas faits</span></div>
+        <div class="chiffre"><b>${Object.keys(E('ouv')).length} / ${I.ouvertes.length}</b><span>Questions ouvertes faites</span></div>
+        <div class="chiffre"><b>🔥 ${J.S.serie}</b><span>Jours d'affilée</span></div></div>
+      <div class="carte"><h3>🗓️ À réviser en priorité</h3><div class="liste">${plan.map(x => { const d = E('dates')[x.s.code]; return `<button class="ligne" data-a="service" data-id="${x.s.id}"><span class="ico">${x.s.icone}</span>
+        <span><b>${esc(x.s.nom)}</b><small>${esc(x.s.code)} · maîtrise ${pct(mTheme(x.s))}${d && jours(d) >= 0 ? ' · partiel dans ' + jours(d) + ' j' : ''}</small></span></button>`; }).join('')}</div></div>
+      <h3 class="ue-titre">Dates de tes partiels et maîtrise par UE</h3>
+      ${UEStout().map(code => { const t = J.SERVICES.filter(s => s.code === code), d = E('dates')[code] || '';
+        return `<details class="carte ue" ${d && jours(d) >= 0 && jours(d) < 21 ? 'open' : ''}><summary><b>${esc(code)}</b> <span class="ue-nom">${esc(t[0].ue)}</span>
+          <span class="droite">${barre(moy(t.map(mTheme)), t[0].couleur)}</span></summary>
+          <label class="date">Date du partiel <input type="date" data-ue="${esc(code)}" value="${d}"> ${d ? (jours(d) >= 0 ? '<b>dans ' + jours(d) + ' jour' + (jours(d) > 1 ? 's' : '') + '</b>' : 'passé') : ''}</label>
+          <div class="tabwrap"><table><thead><tr><th>Thème</th><th>QCM</th><th>Schémas</th><th>Questions ouvertes</th><th>Fiche</th></tr></thead><tbody>
+          ${t.map(s => `<tr><td><button class="lien" data-a="service" data-id="${s.id}">${esc(s.nom)}</button></td><td>${barre(mQcm(s), s.couleur)}</td><td>${barre(mSch(s), s.couleur)}</td><td>${barre(mOuv(s), s.couleur)}</td><td>${E('lu')[s.id] ? '✔ lue' : I.cours[s.id] ? 'à lire' : '—'}</td></tr>`).join('')}</tbody></table></div></details>`; }).join('')}`);
+  }
+
+  // ---------- Actions ----------
+  J.actions = {
+    cours, fiche: el => fiche(el.dataset.id), imprimer: () => window.print(),
+    lu: el => { E('lu')[el.dataset.id] = J.jour(); J.S.xp += 5; J.sauver(); J.majBarre(); el.textContent = '✔ Fiche lue'; el.disabled = true; },
+    schemas: el => schemas(el.dataset.id), schema: el => schema(el.dataset.id, el.dataset.m),
+    etiq: el => { SC.choix = +el.dataset.i; SC.faux = null; dessinerSchema(); },
+    trou: el => { if (!SC || SC.fini) return; const c = +el.dataset.i; if (SC.mode === 'placer') { if (SC.choix !== null) poser(SC.choix, c); } else if (SC.mode === 'cliquer') { const r = SC.ordre.filter(i => !SC.rempli[i]); if (r.length) { if (norm(SC.sc.trous[r[0]].n) === norm(SC.sc.trous[c].n) && !SC.rempli[c]) { SC.rempli[c] = true; SC.faux = null; J.bip(true); } else { SC.erreurs++; SC.faux = c; J.bip(false); } dessinerSchema(); } } },
+    verifier: verifierSchema,
+    ouvertes: el => { OU = null; ouvertes(el.dataset.id); }, ouverte: el => { OU = null; ouverte(el.dataset.id); },
+    serie: el => { const ids = choisirOuvertes(3, el.dataset.id); if (ids.length) { OU = { ids, i: 0 }; ouverte(ids[0]); } },
+    ouvsuiv: () => { OU.i++; ouverte(OU.ids[OU.i]); }, corriger: el => corriger(el.dataset.id), noter: el => noter(el.dataset.id),
+    partiel, pbgo: pbGo, pbfin: () => { if (!PB) return; pbGarder(); const vides = PB.qs.length - Object.keys(PB.rep).length; if (!vides || confirm('Il reste ' + vides + ' question' + (vides > 1 ? 's' : '') + ' sans réponse. Rendre ta copie quand même ?')) pbFin(); },
+    pbva: el => { pbGarder(); PB.i = Math.max(0, Math.min(PB.qs.length - 1, +el.dataset.k)); pbQuestion(); },
+    pbrep: el => { const q = PB.qs[PB.i], k = +el.dataset.k; if (q.t === 'multi') { const r = PB.rep[PB.i] || []; PB.rep[PB.i] = r.includes(k) ? r.filter(x => x !== k) : r.concat(k); } else PB.rep[PB.i] = PB.rep[PB.i] === k ? undefined : k; if (PB.rep[PB.i] === undefined) delete PB.rep[PB.i]; pbQuestion(); },
+    jour: seanceDuJour, etape: suite, bord, surprise: () => J.salle(),
+    plein: () => { const el = document.querySelector('.salle'); if (!el) return; if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+  };
+  document.addEventListener('input', e => { if (e.target.id === 'rech') document.getElementById('resultats').innerHTML = listeCours(e.target.value); });
+  document.addEventListener('change', e => { const ue = e.target.dataset && e.target.dataset.ue; if (ue && e.target.type === 'date') { if (e.target.value) E('dates')[ue] = e.target.value; else delete E('dates')[ue]; J.sauver(); bord(); } });
+  // Glisser-déposer des étiquettes sur le schéma
+  document.addEventListener('dragstart', e => { const el = e.target.closest && e.target.closest('.etiq'); if (el && SC) { e.dataTransfer.setData('text/plain', el.dataset.i); SC.choix = +el.dataset.i; } });
+  document.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('.trou')) e.preventDefault(); });
+  document.addEventListener('drop', e => { const el = e.target.closest && e.target.closest('.trou'); if (el && SC && SC.mode === 'placer') { e.preventDefault(); const i = parseInt(e.dataTransfer.getData('text/plain'), 10); if (!isNaN(i)) poser(i, +el.dataset.i); } });
+})();
