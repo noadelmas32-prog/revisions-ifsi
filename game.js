@@ -34,8 +34,9 @@
   const perim = () => { const l = choisis(); return l.length ? l : SERVICES; };
   const chapitre = s => s.origine ? (s.chapitre || 'Autres cours') : '';
   function groupes(l) {
-    const g = [], ifsi = l.filter(s => !s.origine);
+    const g = [], ifsi = l.filter(s => !s.origine && !s.chapitre);
     if (ifsi.length) g.push({ k: 'ifsi', t: '📘 Mes cours de l\'IFSI', l: ifsi });
+    [...new Set(l.filter(s => !s.origine && s.chapitre).map(s => s.chapitre))].forEach(c => g.push({ k: 'ifsi:' + c, t: '📘 Mes cours · ' + c, l: l.filter(s => !s.origine && s.chapitre === c) }));
     [...new Set(l.filter(s => s.origine).map(chapitre))].forEach(c => g.push({ k: 'rti:' + c, t: '📙 Réussis ton IFSI · ' + c, l: l.filter(s => s.origine && chapitre(s) === c) }));
     return g;
   }
@@ -121,7 +122,8 @@
   function composer(mode, serv) {
     let l;
     if (mode === 'service') {
-      l = toutes(serv).sort((a, b) => urgence(a) - urgence(b)).slice(0, 8);
+      const n = serv.questions.length >= 25 ? 15 : 8;
+      l = toutes(serv).sort((a, b) => urgence(a) - urgence(b)).slice(0, n);
       if (serv.calculs) l = l.slice(0, 5).concat([1, 2, 3].map(() => calculAuHasard(serv)));
     } else if (mode === 'erreurs') {
       l = perim().flatMap(toutes).filter(q => (S.q[q.id] || {}).ko > 0 && S.q[q.id].b < 2);
@@ -241,7 +243,7 @@
         <div class="chiffre"><b>${vues} / ${s.questions.length}</b><span>Questions déjà vues</span></div>
       </div>
       <div class="actions">${TEL ? `<button class="btn" data-a="garde" data-id="${s.id}">⚡ Quiz sur ce thème</button><button class="btn second off-tel" data-a="salle" data-id="${s.id}">🖥️ Visite du service : sur ordinateur</button>` : `<button class="btn" data-a="salle" data-id="${s.id}">🚶 Entrer dans le service (visite des patients)</button>`}
-        <button class="btn second" data-a="garde" data-id="${s.id}">⚡ Quiz rapide (8 questions)</button></div>
+        <button class="btn second" data-a="garde" data-id="${s.id}">⚡ Quiz rapide (${s.questions.length >= 25 ? 15 : 8} questions)</button></div>
       ${window.JEU && JEU.serviceExtra ? JEU.serviceExtra(s) : ''}
       ${s.origine ? `<p class="sources">📙 ${esc(s.origine)}</p>` : s.sources ? `<p class="sources">📘 Écrit à partir de tes cours : ${s.sources.map(esc).join(' · ')}</p>` : ''}
       <div class="carte fiche"><h3>📌 Fiche mémo à relire avant la garde</h3><ul>${s.fiche.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>`;
@@ -472,11 +474,13 @@
     const poids = c => { const ts = c.themes.map(id => SERVICES.find(s => s.id === id)).filter(Boolean); let p = (1.3 - Math.min(...ts.map(maitrise))) * Math.max(...ts.map(t => proche(t.code)));
       if (serv) p *= c.themes.includes(serv.id) ? 8 : ts.some(t => t.code === serv.code) ? 2.5 : 0.25; return p; };
     const tirer = (l, n) => { l = l.slice(); const out = []; while (out.length < n && l.length) { let r = Math.random() * l.reduce((a, c) => a + poids(c), 0), i = 0; while (i < l.length - 1 && (r -= poids(l[i])) > 0) i++; out.push(l.splice(i, 1)[0]); } return out; };
-    const cas = tirer(CAS.filter(c => !c.evenement), nb);
+    // Entrée dans un service précis : uniquement les cas de CE thème (les patients sans cas posent les questions du thème).
+    const duTheme = c => !serv || c.themes.includes(serv.id);
+    const cas = tirer((serv ? TOUSCAS : CAS).filter(c => !c.evenement && duTheme(c)), nb);
     const note = l => cas.filter(c => !c.lieux || c.lieux.includes(l.id)).length + Math.random();
     const lieu = LIEUX.slice().sort((a, b) => note(b) - note(a))[0] || { nom: 'Service de soins', noms: ['Hôpital'], couleur: '#2a9d8f', decor: {} };
     const moment = pioche(['matin', 'matin', 'après-midi', 'nuit']), effectif = Math.random();
-    return { cas, lieu, nb, moment, hopital: pioche(lieu.noms), evt: Math.random() < 0.8 ? tirer(CAS.filter(c => c.evenement), 1)[0] || null : null,
+    return { cas, lieu, nb, moment, hopital: pioche(lieu.noms), evt: Math.random() < 0.8 ? tirer((serv ? TOUSCAS : CAS).filter(c => c.evenement && duTheme(c)), 1)[0] || null : null,
       equipe: { as: effectif > 0.35, medecin: moment !== 'nuit' && effectif > 0.55 } };
   }
 
@@ -501,7 +505,7 @@
     for (let i = 0; i < sc.nb; i++) {
       const c = sc.cas[i] || null, p = (c ? (c.f ? femmes : hommes) : (femmes.length >= hommes.length ? femmes : hommes)).pop() || hommes.pop() || femmes.pop();
       const tut = ['👩‍⚕️', 'Ta tutrice, pendant le soin de ' + p[1]], qs = [];
-      if (c) { qs.push(ajouter(Object.assign({}, c.q, { id: 'cas#' + c.id, sid: c.themes[0] }), [p[0], p[1] + ' · ' + c.titre])); const t = deTheme(c.themes[0]); if (t) qs.push(ajouter(t, tut)); }
+      if (c) { qs.push(ajouter(Object.assign({}, c.q, { id: 'cas#' + c.id, sid: c.themes[0] }), [p[0], p[1] + ' · ' + c.titre])); const t = deTheme(serv ? serv.id : c.themes[0]); if (t) qs.push(ajouter(t, tut)); }
       else [0, 1].forEach(() => { const t = deTheme(ref.id); if (t) qs.push(ajouter(t, tut)); });
       objets.push({ type: 'patient', e: p[0], nom: p[1], tiles: [[xs[i], 0], [xs[i], 1]], cas: c, qs, etape: 0, fait: false, bons: 0, total: 0, action: 'soigner ' + p[1] });
     }
@@ -680,7 +684,7 @@
     const c = o.cas;
     if (o.etape === 1 && c && c.action && !o.actionFaite) {
       if (c.action === 'as' && !R.equipe.as) {              // personne pour aider : une étape de plus
-        o.actionFaite = true; const t = R.deTheme(c.themes[0]); if (t) o.qs.push(R.ajouter(t, ['👩‍⚕️', 'Ta tutrice, pendant le soin de ' + o.nom]));
+        o.actionFaite = true; const t = R.deTheme(G.serv ? G.serv.id : c.themes[0]); if (t) o.qs.push(R.ajouter(t, ['👩‍⚕️', 'Ta tutrice, pendant le soin de ' + o.nom]));
         fermer(); return dire(TUTRICE, 'Pas d\'aide-soignante aujourd\'hui : tu réalises ce soin seul, cela te prend plus de temps.', [['Je continue', () => poser(o.qs[o.etape])]]);
       }
       fermer();
@@ -1205,7 +1209,7 @@
   }
 
   // Passerelle vers les modes ajoutés dans plus.js (cours, schémas, questions ouvertes, partiel blanc, séance du jour)
-  window.JEU = Object.assign(window.JEU || {}, { TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
+  window.JEU = Object.assign(window.JEU || {}, { partie: () => G, TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
   Object.defineProperty(window.JEU, 'S', { get: () => S, configurable: true });
   Object.defineProperty(window.JEU, 'R', { get: () => R, configurable: true }); // état de la salle, utile pour les tests
   Object.defineProperty(window.JEU, 'ecran', { get: () => ecran, set: v => { ecran = v; G = null; R = null; }, configurable: true });
