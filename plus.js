@@ -329,6 +329,7 @@
   function bord() {
     J.setOnglet('suivi');
     const plan = J.SERVICES.map(s => ({ s, score: (1 - mTheme(s)) * urgence(s.code) })).sort((a, b) => b.score - a.score).slice(0, 4), totalQ = J.SERVICES.reduce((n, s) => n + s.questions.length, 0);
+    if (!J.TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) return bordPC(plan, totalQ);
     page(`${RETOUR}<h1 class="titre-page">📊 Suivi</h1><p class="sous">Ta progression, les dates de tes partiels et ce qu'il faut revoir. <button class="lien" data-a="badges">🏅 Voir mes badges</button> · <button class="lien" data-a="avis">💬 Donner mon avis</button></p>
       <div class="chiffres"><div class="chiffre"><b>${pct(moy(J.SERVICES.map(mTheme)))}</b><span>Maîtrise globale</span></div>
         <div class="chiffre"><b>${Object.keys(J.S.q).length} / ${totalQ}</b><span>QCM déjà vus</span></div>
@@ -344,6 +345,39 @@
           <label class="date">Date du partiel <input type="date" data-ue="${esc(code)}" value="${d}"> ${d ? (jours(d) >= 0 ? '<b>dans ' + jours(d) + ' jour' + (jours(d) > 1 ? 's' : '') + '</b>' : 'passé') : ''}</label>
           <div class="tabwrap"><table><thead><tr><th>Thème</th><th>QCM</th><th>Schémas</th><th>Questions ouvertes</th><th>Fiche</th></tr></thead><tbody>
           ${t.map(s => `<tr><td><button class="lien" data-a="service" data-id="${s.id}">${esc(s.nom)}</button></td><td>${barre(mQcm(s), s.couleur)}</td><td>${barre(mSch(s), s.couleur)}</td><td>${barre(mOuv(s), s.couleur)}</td><td>${E('lu')[s.id] ? '✔ lue' : I.cours[s.id] ? 'à lire' : '—'}</td></tr>`).join('')}</tbody></table></div></details>`; }).join('')}`);
+  }
+
+  // Suivi sur ordinateur : pleine page, résumé à gauche, partiels et UE à droite
+  function bordPC(plan, totalQ) {
+    const p0 = document.querySelector('.suivi-droite'), y = p0 ? p0.scrollTop : 0;
+    const ouverts = new Set([...document.querySelectorAll('.suivi-ue details[open]')].map(x => x.dataset.code));
+    const g = moy(J.SERVICES.map(mTheme)), pr = prochain(), err = J.nbErreurs();
+    const anneau = `<svg viewBox="0 0 120 120" class="anneau"><circle cx="60" cy="60" r="50" class="fond-a"/><circle cx="60" cy="60" r="50" class="val-a" style="stroke-dasharray:${Math.round(g * 314)} 314"/></svg>`;
+    const stat = (v, t) => `<div class="suivi-stat"><b>${v}</b><span>${t}</span></div>`;
+    const dans = d => d ? (jours(d) >= 0 ? `dans <b>${jours(d)} jour${jours(d) > 1 ? 's' : ''}</b>` : 'passé') : 'pas de date';
+    page(`<div class="selpc suivi-pc">
+      <aside class="selpc-gauche">
+        <h1>📊 Suivi</h1>
+        <div class="suivi-glob">${anneau}<div class="suivi-pct"><b>${pct(g)}</b><span>maîtrise globale</span></div></div>
+        <div class="suivi-stats">${stat(Object.keys(J.S.q).length + ' / ' + totalQ, 'QCM vus')}${stat(Object.keys(E('sch')).length + ' / ' + I.schemas.length, 'Schémas faits')}${stat(Object.keys(E('ouv')).length + ' / ' + I.ouvertes.length, 'Questions ouvertes')}${stat('🔥 ' + J.S.serie, 'Jours d\'affilée')}</div>
+        <div class="suivi-proch">${pr ? `⏳ Prochain partiel : <b>${esc(pr[0])}</b><br>dans <b>${jours(pr[1])} jour${jours(pr[1]) > 1 ? 's' : ''}</b>` : '🗓️ Ajoute la date de tes partiels à droite pour avoir un planning.'}</div>
+        <div class="suivi-liens">${err ? `<button class="btn" data-a="erreurs">🩹 Revoir mes ${err} erreur${err > 1 ? 's' : ''}</button>` : ''}<button class="btn second" data-a="badges">🏅 Mes badges</button><button class="lien" data-a="avis">💬 Donner mon avis</button></div>
+      </aside>
+      <section class="selpc-droite suivi-droite">
+        <div class="suivi-bloc"><h2>🎯 À réviser en priorité</h2>
+          <div class="suivi-prio">${plan.map(x => { const d = E('dates')[x.s.code], m = mTheme(x.s); return `<button class="suivi-carte" data-a="service" data-id="${x.s.id}" style="--c:${x.s.couleur}"><span class="ico">${x.s.icone}</span><b>${esc(x.s.nom.replace(' (Réussis ton IFSI)', ''))}</b>
+            <small>${esc(x.s.code)}${d && jours(d) >= 0 ? ' · partiel dans ' + jours(d) + ' j' : ''}</small><span class="suivi-barre"><i style="width:${Math.round(m * 100)}%"></i></span><small>maîtrise ${pct(m)}</small></button>`; }).join('')}</div></div>
+        <div class="suivi-bloc"><h2>🗓️ Mes partiels et mes UE</h2><p class="sous">Mets la date de chaque partiel : la séance du jour donnera la priorité aux UE les plus proches.</p>
+          ${UEStout().map(code => { const t = J.SERVICES.filter(s => s.code === code), d = E('dates')[code] || '', m = moy(t.map(mTheme)), proche = d && jours(d) >= 0 && jours(d) < 21;
+            return `<div class="suivi-ue ${proche ? 'proche' : ''}" style="--c:${t[0].couleur}">
+              <div class="suivi-uel"><div class="suivi-uen"><b>${esc(code)}</b><span>${esc(t[0].ue)}</span></div>
+                <div class="suivi-uem"><span class="suivi-barre"><i style="width:${Math.round(m * 100)}%"></i></span><small>${pct(m)}</small></div>
+                <label class="suivi-date"><input type="date" data-ue="${esc(code)}" value="${d}"><small>${dans(d)}</small></label></div>
+              <details data-code="${esc(code)}" ${ouverts.has(code) ? 'open' : ''}><summary>Voir les ${t.length} thème${t.length > 1 ? 's' : ''}</summary>
+                <div class="tabwrap"><table><thead><tr><th>Thème</th><th>QCM</th><th>Schémas</th><th>Questions ouvertes</th><th>Fiche</th></tr></thead><tbody>
+                ${t.map(s => `<tr><td><button class="lien" data-a="service" data-id="${s.id}">${esc(s.nom)}</button></td><td>${barre(mQcm(s), s.couleur)}</td><td>${barre(mSch(s), s.couleur)}</td><td>${barre(mOuv(s), s.couleur)}</td><td>${E('lu')[s.id] ? '✔ lue' : I.cours[s.id] ? 'à lire' : '—'}</td></tr>`).join('')}</tbody></table></div></details></div>`; }).join('')}</div>
+      </section></div>`);
+    const p2 = document.querySelector('.suivi-droite'); if (p2) p2.scrollTop = y;
   }
 
   // ---------- Actions ----------

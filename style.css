@@ -728,3 +728,60 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   .selpc-tete { padding: 12px 18px; }
 }
 @media (min-width: 900px) and (max-height: 700px) and (hover: hover) and (pointer: fine) { .selpc-btns .btn { display: none; } }
+
+/* ===== Ordinateur : Suivi en pleine page ===== */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body:has(.suivi-pc) { height: 100vh; overflow: hidden; }
+  body:has(.suivi-pc) #app { height: calc(100vh - 58px); min-height: 0; padding: 18px 28px; max-width: none; }
+  .suivi-pc { --c: var(--marque); }
+  .suivi-glob { position: relative; width: 150px; height: 150px; align-self: center; flex: none; }
+  .anneau { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .anneau circle { fill: none; stroke-width: 12; }
+  .anneau .fond-a { stroke: var(--trait); }
+  .anneau .val-a { stroke: var(--marque); stroke-linecap: round; }
+  .suivi-pct { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .suivi-pct b { font-size: 32px; line-height: 1; }
+  .suivi-pct span { font-size: 12px; color: var(--doux); }
+  .suivi-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .suivi-stat { background: var(--fond); border-radius: 12px; padding: 8px 10px; }
+  .suivi-stat b { display: block; font-size: 17px; }
+  .suivi-stat span { font-size: 12px; color: var(--doux); }
+  .suivi-proch { background: color-mix(in srgb, var(--marque) 14%, var(--carte)); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .suivi-liens { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+  .suivi-liens .btn { width: 100%; }
+  .suivi-liens .lien { align-self: center; }
+  .suivi-bloc { padding: 20px 24px; border-bottom: 1px solid var(--trait); }
+  .suivi-bloc h2 { margin: 0 0 12px; font-size: 20px; }
+  .suivi-bloc .sous { margin: -6px 0 12px; }
+  .suivi-prio { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .suivi-carte { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; border-radius: 16px; background: var(--fond); border: 2px solid var(--trait); color: var(--texte); }
+  .suivi-carte:hover { border-color: var(--c); transform: translateY(-2px); }
+  .suivi-carte .ico { font-size: 26px; }
+  .suivi-carte b { font-size: 15px; line-height: 1.25; }
+  .suivi-carte small { color: var(--doux); font-size: 12.5px; }
+  .suivi-barre { display: block; width: 100%; height: 8px; border-radius: 99px; background: var(--trait); overflow: hidden; margin-top: 4px; }
+  .suivi-barre i { display: block; height: 100%; background: var(--c); border-radius: 99px; }
+  .suivi-ue { border: 2px solid var(--trait); border-left: 6px solid var(--c); border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; background: var(--fond); }
+  .suivi-ue.proche { border-color: var(--c); }
+  .suivi-uel { display: grid; grid-template-columns: 1fr 220px 230px; align-items: center; gap: 18px; }
+  .suivi-uen b { display: block; font-size: 16px; }
+  .suivi-uen span { color: var(--doux); font-size: 13.5px; }
+  .suivi-uem { display: flex; align-items: center; gap: 10px; }
+  .suivi-uem .suivi-barre { margin: 0; }
+  .suivi-uem small { font-weight: 700; min-width: 42px; text-align: right; }
+  .suivi-date { display: flex; align-items: center; gap: 10px; }
+  .suivi-date input { padding: 7px 10px; border-radius: 10px; border: 2px solid var(--trait); background: var(--carte); color: var(--texte); font: inherit; font-size: 14px; }
+  .suivi-date small { color: var(--doux); white-space: nowrap; }
+  .suivi-ue details { margin-top: 8px; }
+  .suivi-ue summary { cursor: pointer; color: var(--marque); font-weight: 700; font-size: 13.5px; }
+  .suivi-ue .tabwrap { margin-top: 8px; }
+}
+@media (min-width: 900px) and (max-width: 1250px) and (hover: hover) and (pointer: fine) {
+  .suivi-prio { grid-template-columns: repeat(2, 1fr); }
+  .suivi-uel { grid-template-columns: 1fr 160px 200px; gap: 12px; }
+}
+@media (min-width: 900px) and (max-height: 700px) and (hover: hover) and (pointer: fine) {
+  .suivi-glob { width: 110px; height: 110px; }
+  .suivi-pct b { font-size: 24px; }
+  .suivi-proch { display: none; }
+}
