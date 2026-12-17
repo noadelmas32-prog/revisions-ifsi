@@ -987,3 +987,29 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
 .maj-bandeau .btn { padding: 8px 14px; font-size: 14px; white-space: nowrap; }
 .maj-plus-tard { color: var(--doux); font-size: 16px; padding: 4px 6px; }
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) { .maj-bandeau { bottom: 24px; } }
+
+/* ===== Ordinateur : fiche de cours en pleine page (sommaire à gauche, cours à droite) ===== */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body:has(.fpc) { height: 100vh; overflow: hidden; }
+  body:has(.fpc) #app { height: calc(100vh - 58px); min-height: 0; padding: 18px 28px; max-width: none; display: flex; flex-direction: column; }
+  .fpc { flex: 1; min-height: 0; display: grid; grid-template-columns: 320px 1fr; gap: 20px; animation: cpcEntre .25s ease-out; }
+  .fpc-cote { display: flex; flex-direction: column; gap: 10px; background: var(--carte); border-radius: 20px; padding: 20px; box-shadow: var(--ombre); border-top: 6px solid var(--c); min-height: 0; }
+  .fpc-cote .code { color: var(--c); font-weight: 800; font-size: 12.5px; filter: brightness(1.3); }
+  .fpc-cote h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+  .fpc-cote .sources { margin: 0; color: var(--doux); font-size: 12.5px; }
+  .fpc-somt { margin: 6px 0 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--doux); }
+  .fpc-som { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; }
+  .fpc-som button { text-align: left; padding: 8px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--doux); border-left: 3px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+  .fpc-som button:hover { background: var(--fond); color: var(--texte); }
+  .fpc-som button.on { color: var(--texte); background: color-mix(in srgb, var(--c) 16%, transparent); border-left-color: var(--c); }
+  .fpc-btns { display: flex; flex-direction: column; gap: 8px; }
+  .fpc-btns .btn { width: 100%; }
+  .fpc-btns .lien { align-self: center; }
+  .fpc-contenu { max-width: none; margin: 0; overflow: auto; min-height: 0; padding: 8px 36px 40px; border-top: 0; scrollbar-width: none; scroll-behavior: smooth; }
+  .fpc-contenu::-webkit-scrollbar { display: none; }
+  .fpc-contenu .bloc { margin-top: 18px; padding: 18px 22px; border-radius: 16px; background: var(--fond); }
+  .fpc-contenu .bloc h2 { font-size: 20px; border-bottom-color: color-mix(in srgb, var(--c) 40%, var(--trait)); }
+  .fpc-contenu .bloc li, .fpc-contenu .bloc p { font-size: 16px; line-height: 1.6; }
+  .fpc-contenu .bloc.essentiel { background: color-mix(in srgb, var(--c) 12%, var(--fond)); border-left: 5px solid var(--c); }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { .fpc-contenu { position: relative; } }

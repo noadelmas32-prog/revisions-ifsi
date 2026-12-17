@@ -143,6 +143,24 @@
       ${c.cas ? `<section class="bloc"><h2>Cas concrets du cours</h2>${c.cas.map(x => `<details><summary>${x.t}</summary>${liste(x.r)}</details>`).join('')}</section>` : ''}
       <section class="bloc retenir"><h2>À retenir</h2>${liste(c.retenir)}</section>
       ${c.doutes ? `<section class="bloc doutes"><h2>Points à vérifier avec tes formateurs</h2>${liste(c.doutes)}</section>` : ''}`;
+    if (!J.TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) {
+      const lu = E('lu')[id];
+      page(`<div class="fpc" style="--c:${s.couleur}">
+        <aside class="fpc-cote">
+          <div class="code">${esc(s.code)} · ${esc(s.ue)}</div><h1><span>${s.icone}</span> ${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</h1>
+          <p class="sources">${s.origine ? '📙 ' + esc(s.origine) : 'Sources : ' + (s.sources || []).map(esc).join(' · ')}</p>
+          <p class="fpc-somt">Sommaire</p><nav class="fpc-som"></nav>
+          <div class="fpc-btns"><button class="btn" data-a="lu" data-id="${id}" ${lu ? 'disabled' : ''}>${lu ? '✔ Fiche lue' : '✔ J\'ai lu cette fiche'}</button>
+            <button class="btn second" data-a="garde" data-id="${id}">⚡ Faire le quiz</button><button class="lien" data-a="imprimer">🖨️ Imprimer</button></div>
+        </aside>
+        <article class="cours fpc-contenu">${corps}</article></div>`);
+      const cont = document.querySelector('.fpc-contenu'), nav = document.querySelector('.fpc-som'), secs = [...cont.querySelectorAll('section.bloc, .carte.fiche')];
+      nav.innerHTML = secs.map((x, i) => `<button type="button" data-sec="${i}">${esc((x.querySelector('h2, h3') || {}).textContent || 'Fiche mémo')}</button>`).join('');
+      nav.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) cont.scrollTo({ top: secs[+b.dataset.sec].offsetTop - 16, behavior: 'smooth' }); });
+      const actif = () => { let k = 0; secs.forEach((x, i) => { if (x.offsetTop - 60 <= cont.scrollTop) k = i; }); nav.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === k)); };
+      cont.addEventListener('scroll', actif, { passive: true }); actif();
+      return;
+    }
     page(`<div class="noprint"><button class="lien retour" data-a="cours">← Toutes les fiches</button></div>
       <article class="cours" style="--c:${s.couleur}"><header><div class="code">${esc(s.code)} · ${esc(s.ue)}</div><h1>${s.icone} ${esc(s.nom)}</h1>
         <p class="sources">Sources : ${(s.sources || []).map(esc).join(' · ')}</p></header>${corps}</article>
