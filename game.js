@@ -236,6 +236,9 @@
     majBarre(); window.scrollTo(0, 0);
   }
 
+  // Affiche le niveau de Mes cours retenu et le note dans l'historique (le retour du téléphone y revient aussi)
+  function allerNiveau() { programme(); const st = { ifsi: 1, a: 'coursNiv', ds: { d: coursDom, u: coursUE, c: coursCh } }; etatActuel = st; try { history.pushState(st, ''); } catch (e) { /* rien */ } }
+
   // Téléphone et tablette : Mes cours en grandes cases, niveau par niveau (domaines → UE → thèmes)
   function coursTuiles(V, F) {
     const m = l => Math.round(l.reduce((n, s) => n + maitrise(s), 0) / Math.max(1, l.length) * 100);
@@ -401,6 +404,8 @@
   function service(id) {
     const s = SERVICES.find(x => x.id === id); if (!s) return accueil();
     ecran = 'service'; G = null; R = null; themeRetour = s.id;
+    // On retient où se trouve ce thème dans Mes cours : le retour y ramènera (domaine, UE, chapitre)
+    coursDom = s.domaine; coursUE = s.code; { const gr = groupes(visibles().filter(x => x.domaine === s.domaine && x.code === s.code)); const g = gr.length > 1 ? gr.find(x => x.l.some(y => y.id === s.id)) : null; coursCh = g ? g.k : ''; }
     const vues = s.questions.filter((_, i) => S.q[s.id + '#' + i]).length;
     if (PC()) {
       coursDom = s.domaine;
@@ -639,8 +644,9 @@
     coursDom: el => { coursDom = el.dataset.d; coursUE = ''; coursCh = ''; programme(); },
     coursUE: el => { coursDom = el.dataset.d; coursUE = el.dataset.u; coursCh = ''; programme(); },
     coursCh: el => { coursDom = el.dataset.d; coursUE = el.dataset.u; coursCh = el.dataset.c; programme(); },
-    coursHaut: () => { if (etatActuel && history.state && history.state.ifsi) return history.back(); if (coursCh) coursCh = ''; else if (coursUE) coursUE = ''; else if (coursDom) coursDom = ''; else return accueil(); programme(); },
-    retourCours: () => { if (MOB() && etatActuel && history.state && history.state.ifsi) return history.back(); programme(); },
+    coursHaut: () => { if (coursCh) coursCh = ''; else if (coursUE) coursUE = ''; else if (coursDom) coursDom = ''; else return accueil(); allerNiveau(); }, // remonte toujours d'un niveau, quel que soit le chemin
+    coursNiv: el => { coursDom = el.dataset.d || ''; coursUE = el.dataset.u || ''; coursCh = el.dataset.c || ''; programme(); },
+    retourCours: () => allerNiveau(), // retour sur le domaine, l'UE et le chapitre du thème
     nuit: () => lancer('nuit'),
     onglet: el => ({ accueil, cours: () => { if (MOB()) { coursDom = ''; coursUE = ''; coursCh = ''; } programme(); }, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord(), badges })[el.dataset.o](),
     programme: () => { if (MOB()) { coursDom = ''; coursUE = ''; coursCh = ''; } programme(); },

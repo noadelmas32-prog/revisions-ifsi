@@ -1775,3 +1775,5 @@ body.accueil-plein { padding-top: calc(var(--hb) + env(safe-area-inset-top)); }
   .ct-zone::-webkit-scrollbar { display: none; }
 }
 @media (min-width: 700px) and (pointer: coarse), (min-width: 700px) and (max-width: 899px) { .ct-grille { grid-template-columns: repeat(3, 1fr); } .ct-case { min-height: 150px; } }
+/* Pas de navigation par balayage horizontal (Android / Chrome) */
+html, body { overscroll-behavior-x: none; }

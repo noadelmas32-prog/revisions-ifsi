@@ -95,6 +95,11 @@
   { const app = document.getElementById('app'), centrer = () => document.querySelectorAll('.selpc-doms').forEach(nav => { const b = nav.querySelector('.on'); if (!b || nav.scrollWidth <= nav.clientWidth) return;
       nav.scrollLeft += b.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - b.offsetWidth) / 2; });
     if (app) new MutationObserver(() => requestAnimationFrame(centrer)).observe(app, { childList: true }); }
+  // Geste de balayage depuis le bord de l'écran (retour / avance de l'iPhone et d'Android) : bloqué, il cassait l'appli.
+  // On garde les boutons « ← » de l'appli pour revenir en arrière.
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; if (!t || e.touches.length > 1) return; const bord = 22;
+    if ((t.clientX < bord || t.clientX > window.innerWidth - bord) && !(e.target.closest && e.target.closest('button, a, input, label, select, textarea, canvas, .selpc-doms, .fpc-som'))) e.preventDefault(); }, { passive: false });
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // revenu sur une page gardée en mémoire : on la recharge proprement
   // Barre du bas : elle se cache quand on descend pour lire, et revient dès qu'on remonte
   { let y0 = window.scrollY; window.addEventListener('scroll', () => { const y = window.scrollY, n = document.getElementById('onglets'); if (!n) return;
       if (y > y0 + 8 && y > 80) n.classList.add('cache'); else if (y < y0 - 8 || y < 80) n.classList.remove('cache'); y0 = y; }, { passive: true }); }
