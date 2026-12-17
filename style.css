@@ -980,3 +980,10 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   .retours + .lien.retour, .retours + .noprint { align-self: flex-start; }
   .lien.retour.retour-theme { background: var(--marque); border-color: var(--marque); color: #fff; }
 }
+
+/* Bandeau « nouvelle version » */
+.maj-bandeau { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-radius: 16px; background: var(--carte); border: 2px solid var(--marque); box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .55); animation: fenEntre .25s ease-out; max-width: calc(100% - 24px); }
+.maj-bandeau span { font-weight: 700; font-size: 14.5px; }
+.maj-bandeau .btn { padding: 8px 14px; font-size: 14px; white-space: nowrap; }
+.maj-plus-tard { color: var(--doux); font-size: 16px; padding: 4px 6px; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { .maj-bandeau { bottom: 24px; } }
