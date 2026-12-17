@@ -137,6 +137,21 @@
   }
   const nbErreurs = () => perim().flatMap(toutes).filter(q => (S.q[q.id] || {}).ko > 0 && S.q[q.id].b < 2).length;
 
+  // Fenêtre de confirmation aux couleurs de l'appli (remplace la fenêtre grise du navigateur)
+  function demander(o) {
+    return new Promise(fin => {
+      const f = document.createElement('div'); f.className = 'fenetre-fond';
+      f.innerHTML = `<div class="fenetre" role="dialog" aria-modal="true"><div class="fenetre-ico ${o.danger ? 'danger' : ''}">${o.ico || (o.danger ? '⚠️' : '👋')}</div>
+        <h2>${esc(o.titre)}</h2>${o.texte ? `<p>${esc(o.texte)}</p>` : ''}
+        <div class="fenetre-btns"><button class="btn second" data-f="non">${esc(o.non || 'Annuler')}</button><button class="btn ${o.danger ? 'danger' : ''}" data-f="oui">${esc(o.oui || 'OK')}</button></div></div>`;
+      const fermer = v => { document.removeEventListener('keydown', clavier, true); f.classList.add('sort'); setTimeout(() => f.remove(), 160); fin(v); };
+      const clavier = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); fermer(false); } else if (e.key === 'Enter') { e.preventDefault(); fermer(true); } };
+      f.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-f]'); if (b) fermer(b.dataset.f === 'oui'); else if (e.target === f) fermer(false); });
+      document.addEventListener('keydown', clavier, true);
+      document.body.appendChild(f); setTimeout(() => f.querySelector('[data-f="oui"]').focus(), 30);
+    });
+  }
+
   // ---------- Écrans ----------
   let G = null;      // garde en cours
   let R = null;      // salle en cours (visite du service)
@@ -510,8 +525,8 @@
     erreurs: () => lancer('erreurs'),
     rep: el => repondre(+el.dataset.i),
     son: () => { S.son = !S.son; sauver(); majBarre(); },
-    quitter: () => { if (confirm('Quitter la garde en cours ? Tes points déjà gagnés sont gardés.')) { clearTimeout(G.minuteur); accueil(); } },
-    raz: () => { if (confirm('Effacer toute ta progression (points, étoiles, badges) ?')) { S = vide(); sauver(); accueil(); } }
+    quitter: () => demander({ titre: 'Quitter la séance ?', texte: 'Tes points déjà gagnés sont gardés.', oui: 'Quitter', non: 'Continuer', ico: '🚪' }).then(ok => { if (ok && G) { clearTimeout(G.minuteur); accueil(); } }),
+    raz: () => demander({ titre: 'Effacer toute ta progression ?', texte: 'Points, étoiles, badges et dates de partiels seront supprimés. Impossible de revenir en arrière.', oui: 'Tout effacer', non: 'Garder ma progression', danger: true }).then(ok => { if (ok) { S = vide(); sauver(); accueil(); } })
   };
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-a]');
@@ -1292,7 +1307,7 @@
   }
 
   // Passerelle vers les modes ajoutés dans plus.js (cours, schémas, questions ouvertes, partiel blanc, séance du jour)
-  window.JEU = Object.assign(window.JEU || {}, { partie: () => G, TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
+  window.JEU = Object.assign(window.JEU || {}, { demander, partie: () => G, TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
   Object.defineProperty(window.JEU, 'S', { get: () => S, configurable: true });
   Object.defineProperty(window.JEU, 'R', { get: () => R, configurable: true }); // état de la salle, utile pour les tests
   Object.defineProperty(window.JEU, 'ecran', { get: () => ecran, set: v => { ecran = v; G = null; R = null; }, configurable: true });

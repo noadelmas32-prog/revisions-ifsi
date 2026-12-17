@@ -391,7 +391,7 @@
     ouvertes: el => { OU = null; ouvertes(el.dataset.id); }, ouverte: el => { OU = null; ouverte(el.dataset.id); },
     serie: el => { const ids = choisirOuvertes(3, el.dataset.id); if (ids.length) { OU = { ids, i: 0 }; ouverte(ids[0]); } },
     ouvsuiv: () => { OU.i++; ouverte(OU.ids[OU.i]); }, corriger: el => corriger(el.dataset.id), noter: el => noter(el.dataset.id),
-    partiel, pbgo: pbGo, pbfin: () => { if (!PB) return; pbGarder(); const vides = PB.qs.length - Object.keys(PB.rep).length; if (!vides || confirm('Il reste ' + vides + ' question' + (vides > 1 ? 's' : '') + ' sans réponse. Rendre ta copie quand même ?')) pbFin(); },
+    partiel, pbgo: pbGo, pbfin: () => { if (!PB) return; pbGarder(); const vides = PB.qs.length - Object.keys(PB.rep).length; if (!vides) return pbFin(); J.demander({ titre: 'Rendre ta copie ?', texte: 'Il reste ' + vides + ' question' + (vides > 1 ? 's' : '') + ' sans réponse.', oui: 'Rendre ma copie', non: 'Continuer le partiel', ico: '📝' }).then(ok => { if (ok) pbFin(); }); },
     pbva: el => { pbGarder(); PB.i = Math.max(0, Math.min(PB.qs.length - 1, +el.dataset.k)); pbQuestion(); },
     pbrep: el => { const q = PB.qs[PB.i], k = +el.dataset.k; if (q.t === 'multi') { const r = PB.rep[PB.i] || []; PB.rep[PB.i] = r.includes(k) ? r.filter(x => x !== k) : r.concat(k); } else PB.rep[PB.i] = PB.rep[PB.i] === k ? undefined : k; if (PB.rep[PB.i] === undefined) delete PB.rep[PB.i]; pbQuestion(); },
     jour: seanceDuJour, etape: suite, bord, entrainer, surprise: () => J.salle(),
