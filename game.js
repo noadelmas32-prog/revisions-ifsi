@@ -1168,7 +1168,7 @@
     const f = document.getElementById('fondu'); if (f) { f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
   }
   const lacher = () => { if (R && R.fps) { R.fps.stick = null; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* rien */ } } };
-  const reprendre = () => { if (R && R.fps && R.fps.verrou) { try { const r = document.getElementById('cv').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* rien */ } } };
+  const reprendre = () => {}; // la souris n'est plus capturée : elle reste visible pour répondre aux questions
   function libreFPS(x, z) { const r = 0.28; return !R.fps.boites.some(b => x > b.x1 - r && x < b.x2 + r && z > b.z1 - r && z < b.z2 + r); }
 
   function salleFPS(c) {
@@ -1217,9 +1217,10 @@
       if (!d) return;
       const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.bouge += Math.abs(dx) + Math.abs(dy);
       if (d.marche) F.stick = { x: Math.max(-1, Math.min(1, (e.clientX - d.x0) / 55)), y: Math.max(-1, Math.min(1, (e.clientY - d.y0) / 55)) };
-      else { F.yaw -= dx * 0.005; F.pitch = Math.max(-1.1, Math.min(1.1, F.pitch - dy * 0.005)); } });
+      else { if (d.bouge > 6) cv.classList.add('tire'); F.yaw -= dx * 0.0042; F.pitch = Math.max(-1.1, Math.min(1.1, F.pitch - dy * 0.0042)); } });
     const fin = e => { if (!R || !R.fps) return; const F = R.fps, d = F.doigts[e.pointerId]; if (!d) return; delete F.doigts[e.pointerId]; if (d.marche) F.stick = null;
-      if (d.bouge < 6 && !R.dlg) { if (e.pointerType === 'mouse' && document.pointerLockElement !== cv) { F.verrou = true; reprendre(); } if (R.cand) interagir(); } };
+      cv.classList.remove('tire');
+      if (d.bouge < 6 && !R.dlg && R.cand) interagir(); };
     cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
     objets.forEach(o => { o.poste = o.p.slice(); });
     document.getElementById('carte').addEventListener('click', e => { if (!R || !R.fps || R.dlg) return; const r = e.currentTarget.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * 26, wz = ((e.clientY - r.top) / r.height * 380 - 10) / 20;
@@ -1256,7 +1257,7 @@
     T3.rendu.render(T3.scene, T3.cam);
     if (++F.img % 3 === 0) carteFPS(t);
     const v = R.cand, aide = performance.now() < R.msgFin ? R.msg : v ? 'E, Espace ou clic : ' + v.action : 'ZQSD ou flèches pour marcher · clique dans la scène puis bouge la souris pour regarder · E pour interagir';
-    if (aide !== R.aide) { R.aide = aide; document.getElementById('aide').textContent = performance.now() < R.msgFin ? R.msg : v ? '' : 'ZQSD pour marcher · souris pour regarder · 1 à ' + R.nbP + ' pour aller à un patient'; const b = document.getElementById('agir'); b.hidden = !v; if (v) b.innerHTML = '<kbd>E</kbd> ' + esc(v.action.charAt(0).toUpperCase() + v.action.slice(1)); }
+    if (aide !== R.aide) { R.aide = aide; document.getElementById('aide').textContent = performance.now() < R.msgFin ? R.msg : v ? '' : 'ZQSD ou flèches pour marcher · clic maintenu + glisser pour regarder · clic sur une personne pour lui parler · 1 à ' + R.nbP + ' pour aller à un patient'; const b = document.getElementById('agir'); b.hidden = !v; if (v) b.innerHTML = '<kbd>E</kbd> ' + esc(v.action.charAt(0).toUpperCase() + v.action.slice(1)); }
     const ps = patients(), urg = ps.find(p => p.urgent), suiv = ps.find(p => !p.fait), sig = ps.map(p => statut(p) + (p.vu ? 1 : 0)).join('') + (v ? v.nom : '');
     if (sig !== F.sig) { F.sig = sig;
       document.getElementById('liste').innerHTML = ps.map((p, i) => `<button class="pcarte ${p.urgent ? 'urgent' : p.fait ? 'fait' : ''} ${v === p ? 'ici' : ''}" data-a="aller" data-i="${i}"><kbd>${i + 1}</kbd><span><b>${esc(p.nom)}</b><small>Chambre ${i + 1}${p.vu && p.cas ? ' · ' + esc(p.cas.titre) : ''}</small></span><i>${statut(p)}</i></button>`).join('');
