@@ -578,17 +578,11 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   .pc-seul span { font-size: 13.5px; font-weight: 700; }
 }
 
-/* Boutons « retour » bien visibles (en forme de bouton, plus un simple lien gris) */
-.lien.retour { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px; background: var(--carte); color: var(--texte); box-shadow: var(--ombre); border: 2px solid var(--trait); font-size: 15px; }
-.lien.retour:hover { border-color: var(--marque); color: var(--texte); }
-.lien.retour[data-a="accueil"] { background: var(--marque); border-color: var(--marque); color: #fff; }
-.pastille.accueil-haut { background: #fff; color: var(--marque2); }
-
 /* Ordinateur : les pages prennent toute la largeur ; les pages courtes (séance, bilans) remplissent l'écran au centre */
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   #app { max-width: 1500px; padding-left: 28px; padding-right: 28px; }
-  body:not(.accueil-plein) #app { min-height: calc(100vh - 54px); display: flex; flex-direction: column; }
-  #app > .bilan { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 1000px; padding-bottom: 60px; }
+  body:not(.accueil-plein) #app { min-height: calc(100vh - 54px); display: flex; flex-direction: column; padding-bottom: 24px; }
+  #app > .bilan { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; max-width: 1000px; padding-bottom: 20px; }
   .bilan .gros { font-size: 96px; }
   .bilan h1 { font-size: 40px; }
   .bilan > p { font-size: 19px; max-width: 820px; }
@@ -598,4 +592,12 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   .bilan .btn { font-size: 20px; padding: 16px 38px; }
 }
 
-.lien.retour, #app > .noprint { align-self: flex-start; }
+
+/* Ordinateur seulement : boutons « retour » bien visibles (le téléphone garde ses liens) */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .lien.retour { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px; background: var(--carte); color: var(--texte); box-shadow: var(--ombre); border: 2px solid var(--trait); font-size: 15px; }
+  .lien.retour:hover { border-color: var(--marque); color: var(--texte); }
+  .lien.retour[data-a="accueil"] { background: var(--marque); border-color: var(--marque); color: #fff; }
+  .pastille.accueil-haut { background: #fff; color: var(--marque2); }
+  .lien.retour, #app > .noprint { align-self: flex-start; }
+}
