@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "node -e \"require('fs').writeFileSync('version.json', JSON.stringify({ v: process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now()) }))\"",
+  "buildCommand": "node outils/construire.cjs",
   "headers": [
     {
       "source": "/version.json",
