@@ -151,8 +151,8 @@
       <span class="pc-espace"></span>
       <button class="pastille pc-seul ${ecran === 'accueil' ? 'pc-on' : ''}" data-a="accueil" title="Revenir aux cases de l'accueil">🏠 <span>Accueil</span></button>
       <button class="pastille pc-seul ${ecran === 'choisir' ? 'pc-on' : ''}" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Mes thèmes</span></button>
-      <button class="pastille pc-seul ${onglet === 'suivi' && ecran !== 'accueil' ? 'pc-on' : ''}" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
-      <button class="pastille pc-seul pc-niv" data-a="badges" title="${S.xp} / ${b} points · ${S.serie} jour(s) d'affilée">⭐ <span>Niv. ${n + 1}</span>${S.serie ? ' · 🔥 ' + S.serie : ''}</button>
+      <button class="pastille pc-seul ${onglet === 'suivi' && ecran !== 'accueil' && ecran !== 'badges' ? 'pc-on' : ''}" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
+      <button class="pastille pc-seul pc-niv ${ecran === 'badges' ? 'pc-on' : ''}" data-a="badges" title="${S.xp} / ${b} points · ${S.serie} jour(s) d'affilée">⭐ <span>Niv. ${n + 1}</span>${S.serie ? ' · 🔥 ' + S.serie : ''}</button>
       <span class="pastille" title="Jours de révision d'affilée">🔥 ${S.serie}</span>
       <button class="pastille" data-a="badges" title="Badges et progression">🏅</button>
       <button class="pastille" data-a="son" title="Son">${S.son ? '🔊' : '🔇'}</button>
@@ -422,6 +422,29 @@
     ecran = 'badges'; G = null; R = null; onglet = 'suivi';
     const totalQ = SERVICES.reduce((n, s) => n + s.questions.length, 0);
     const sues = SERVICES.reduce((n, s) => n + Math.round(maitrise(s) * s.questions.length), 0);
+    if (!TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) {
+      const n = niveau(S.xp), a = seuil(n), b = seuil(n + 1), ok = BADGES.filter(x => S.badges[x.id]).length, fr = d => d.split('-').reverse().join('/');
+      app.innerHTML = `<div class="selpc prog-pc">
+        <aside class="selpc-gauche">
+          <h1>⭐ Ta progression</h1>
+          <div class="prog-niv"><span class="prog-nivn">${n + 1}</span><div><small>Niveau</small><b>${esc(titre(n))}</b></div></div>
+          <div class="prog-xp"><div class="jauge"><i style="width:${Math.round((S.xp - a) / (b - a) * 100)}%"></i></div><small>${S.xp} / ${b} points · encore ${b - S.xp} pour le niveau ${n + 2}</small></div>
+          <div class="suivi-stats">
+            <div class="suivi-stat"><b>${S.gardes}</b><span>Séances terminées</span></div>
+            <div class="suivi-stat"><b>${S.justes}</b><span>Bonnes réponses</span></div>
+            <div class="suivi-stat"><b>${sues} / ${totalQ}</b><span>Questions maîtrisées</span></div>
+            <div class="suivi-stat"><b>${S.comboMax}</b><span>Meilleure série de bonnes réponses</span></div>
+            <div class="suivi-stat"><b>🔥 ${S.serie}</b><span>Jours d'affilée</span></div>
+            <div class="suivi-stat"><b>${ok} / ${BADGES.length}</b><span>Badges obtenus</span></div>
+          </div>
+          <div class="suivi-liens"><button class="btn second" data-a="onglet" data-o="suivi">📊 Voir mon suivi par UE</button><button class="lien prog-raz" data-a="raz">Effacer toute ma progression</button></div>
+        </aside>
+        <section class="selpc-droite prog-droite">
+          <div class="suivi-bloc"><h2>🏅 Badges <small>${ok} sur ${BADGES.length} obtenus</small></h2>
+            <div class="prog-badges">${BADGES.map(x => { const d = S.badges[x.id]; return `<div class="prog-badge ${d ? 'gagne' : 'off'}"><div class="e">${x.e}</div><b>${esc(x.n)}</b><small>${esc(x.d)}</small><em>${d ? '✔ Obtenu le ' + fr(d) : '🔒 À débloquer'}</em></div>`; }).join('')}</div></div>
+        </section></div>`;
+      majBarre(); window.scrollTo(0, 0); return;
+    }
     app.innerHTML = `<button class="lien retour" data-a="accueil">🏠 Retour à l'accueil</button>
       <h1>Ta progression</h1>
       <div class="chiffres">
