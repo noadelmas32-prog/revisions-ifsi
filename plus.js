@@ -10,7 +10,16 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const E = k => (J.S[k] = J.S[k] || (k === 'partiels' ? [] : {}));
-  const page = html => { clearInterval(chrono); J.ecran = 'plus'; J.app.innerHTML = html; J.majBarre(); window.scrollTo(0, 0); };
+  // Si l'on vient de la page d'un thème, chaque page garde un bouton qui y ramène
+  const avecRetourTheme = html => {
+    const id = J.themeRetour && J.themeRetour(), t = id && J.SERVICES.find(x => x.id === id); if (!t) return html;
+    const b = `<button class="lien retour retour-theme" data-a="service" data-id="${t.id}">← ${esc(t.nom.replace(' (Réussis ton IFSI)', ''))}</button>`;
+    html = html.replace(RETOUR, '').replace('<button class="lien retour" data-a="cours">← Toutes les fiches</button>', '')
+      .replace('data-a="schemas">← Tous les schémas', `data-a="schemas" data-id="${t.id}">← Les schémas du thème`)
+      .replace('data-a="ouvertes">← Toutes les questions', `data-a="ouvertes" data-id="${t.id}">← Les questions du thème`);
+    return `<div class="retours">${b}</div>` + html;
+  };
+  const page = html => { clearInterval(chrono); J.ecran = 'plus'; J.app.innerHTML = avecRetourTheme(html); J.majBarre(); window.scrollTo(0, 0); };
   const RETOUR = '<button class="lien retour" data-a="accueil">🏠 Retour à l\'accueil</button>';
   const theme = id => J.SERVICES.find(s => s.id === id);
   const P = () => J.perim();
@@ -81,7 +90,7 @@
     if (app) new MutationObserver(maj).observe(app, { childList: true }); maj(); }
   // Onglet S'entraîner : toutes les façons de réviser, au même endroit
   function entrainer() {
-    J.setOnglet('entrainer');
+    J.oublierTheme && J.oublierTheme(); J.setOnglet('entrainer');
     const pour = J.choisis().length ? ' · sur ta sélection' : '', err = J.nbErreurs();
     page(`<h1 class="titre-page">⚡ S'entraîner</h1><p class="sous">Choisis une façon de réviser${J.choisis().length ? ' : tout porte sur ta sélection' : ''}.</p>${banniereSel()}
       <div class="modes">
@@ -327,7 +336,7 @@
   // ---------- Tableau de bord ----------
   const barre = (v, c) => v === null ? '<span class="vide">—</span>' : `<span class="mini" style="--c:${c}"><i style="width:${Math.round(v * 100)}%"></i></span><small>${pct(v)}</small>`;
   function bord() {
-    J.setOnglet('suivi');
+    J.oublierTheme && J.oublierTheme(); J.setOnglet('suivi');
     const plan = J.SERVICES.map(s => ({ s, score: (1 - mTheme(s)) * urgence(s.code) })).sort((a, b) => b.score - a.score).slice(0, 4), totalQ = J.SERVICES.reduce((n, s) => n + s.questions.length, 0);
     if (!J.TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) return bordPC(plan, totalQ);
     page(`${RETOUR}<h1 class="titre-page">📊 Suivi</h1><p class="sous">Ta progression, les dates de tes partiels et ce qu'il faut revoir. <button class="lien" data-a="badges">🏅 Voir mes badges</button> · <button class="lien" data-a="avis">💬 Donner mon avis</button></p>

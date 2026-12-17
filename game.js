@@ -186,6 +186,7 @@
   const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Mes cours'], ['entrainer', '⚡', 'S\'entraîner'], ['choisir', '🎯', 'Sélection'], ['suivi', '📊', 'Suivi']];
   let onglet = 'accueil';
   let domActif = '', coursDom = '';
+  let themeRetour = ''; // thème d'où l'on vient : les « retour » y ramènent
   const PC = () => !TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
   function majNav() {
     const n = document.getElementById('onglets'); if (!n) return;
@@ -197,6 +198,7 @@
 
   // Accueil : seulement l'essentiel du jour
   function accueil() {
+    themeRetour = '';
     ecran = 'accueil'; G = null; R = null; onglet = 'accueil';
     app.innerHTML = (window.JEU && JEU.accueilResume ? JEU.accueilResume(S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋') : '');
     majBarre(); window.scrollTo(0, 0);
@@ -204,6 +206,7 @@
 
   // Mes cours : tout le programme, rangé par domaine, UE et chapitre
   function programme() {
+    themeRetour = '';
     ecran = 'cours'; G = null; R = null; onglet = 'cours';
     const V = visibles(), F = S.filtre || 'tout', ferme = S.ferme || {};
     if (PC()) {
@@ -250,6 +253,7 @@
 
   // Page « Choisir quoi réviser » : un arbre domaine → UE → chapitre → thème, avec des cases à cocher.
   function choisir() {
+    themeRetour = '';
     const ouverts = new Set([...document.querySelectorAll('.arbre details[open]')].map(x => x.dataset.d)), y = ecran === 'choisir' ? window.scrollY : 0;
     ecran = 'choisir'; G = null; R = null; onglet = 'choisir';
     const sel = S.sel || (S.sel = {}), ch = choisis(), I = window.IFSI || {};
@@ -305,7 +309,7 @@
 
   function service(id) {
     const s = SERVICES.find(x => x.id === id); if (!s) return accueil();
-    ecran = 'service'; G = null; R = null;
+    ecran = 'service'; G = null; R = null; themeRetour = s.id;
     const vues = s.questions.filter((_, i) => S.q[s.id + '#' + i]).length;
     if (PC()) {
       coursDom = s.domaine;
@@ -472,7 +476,7 @@
       <div class="actions" style="justify-content:center">
         ${window.JEU && JEU.suiteBilan ? JEU.suiteBilan(mode) : ''}
         <button class="btn ${window.JEU && JEU.seance ? 'second' : ''}" data-a="${mode === 'service' ? 'garde' : mode}" data-id="${sid || ''}">↻ Rejouer</button>
-        ${mode === 'service' || mode === 'salle' ? `<button class="btn second" data-a="service" data-id="${sid}">📌 Relire la fiche</button>` : ''}
+        ${themeRetour ? `<button class="btn" data-a="service" data-id="${themeRetour}">← Retour au thème</button>` : mode === 'service' || mode === 'salle' ? `<button class="btn second" data-a="service" data-id="${sid}">📌 Relire la fiche</button>` : ''}
         <button class="btn second" data-a="accueil">🏠 Retour à l'accueil</button></div>
       ${enSalle ? debrief() : ''}
       ${erreurs.length ? `<div class="carte corrige"><h3>À revoir</h3>${erreurs.map(q => `<div class="err"><b>${esc(q.q)}</b><span>✔ ${esc(bonneReponse(q))}</span><small>${esc(q.e || '')}</small></div>`).join('')}</div>` : ''}
@@ -481,6 +485,7 @@
   }
 
   function badges() {
+    themeRetour = '';
     ecran = 'badges'; G = null; R = null; onglet = 'suivi';
     const totalQ = SERVICES.reduce((n, s) => n + s.questions.length, 0);
     const sues = SERVICES.reduce((n, s) => n + Math.round(maitrise(s) * s.questions.length), 0);
@@ -547,7 +552,7 @@
     erreurs: () => lancer('erreurs'),
     rep: el => repondre(+el.dataset.i),
     son: () => { S.son = !S.son; sauver(); majBarre(); },
-    quitter: () => demander({ titre: 'Quitter la séance ?', texte: 'Tes points déjà gagnés sont gardés.', oui: 'Quitter', non: 'Continuer', ico: '🚪' }).then(ok => { if (ok && G) { clearTimeout(G.minuteur); accueil(); } }),
+    quitter: () => demander({ titre: 'Quitter la séance ?', texte: 'Tes points déjà gagnés sont gardés.', oui: 'Quitter', non: 'Continuer', ico: '🚪' }).then(ok => { if (ok && G) { clearTimeout(G.minuteur); if (themeRetour) service(themeRetour); else accueil(); } }),
     raz: () => demander({ titre: 'Effacer toute ta progression ?', texte: 'Points, étoiles, badges et dates de partiels seront supprimés. Impossible de revenir en arrière.', oui: 'Tout effacer', non: 'Garder ma progression', danger: true }).then(ok => { if (ok) { S = vide(); sauver(); accueil(); } })
   };
   document.addEventListener('click', e => {
@@ -1329,7 +1334,7 @@
   }
 
   // Passerelle vers les modes ajoutés dans plus.js (cours, schémas, questions ouvertes, partiel blanc, séance du jour)
-  window.JEU = Object.assign(window.JEU || {}, { demander, partie: () => G, TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
+  window.JEU = Object.assign(window.JEU || {}, { themeRetour: () => themeRetour, oublierTheme: () => { themeRetour = ''; }, demander, partie: () => G, TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
   Object.defineProperty(window.JEU, 'S', { get: () => S, configurable: true });
   Object.defineProperty(window.JEU, 'R', { get: () => R, configurable: true }); // état de la salle, utile pour les tests
   Object.defineProperty(window.JEU, 'ecran', { get: () => ecran, set: v => { ecran = v; G = null; R = null; }, configurable: true });

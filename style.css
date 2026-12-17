@@ -972,3 +972,11 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   .th-etape { padding: 9px 14px; } .th-et small { display: none; } .th-gauche .sous { display: none; } .th-gauche h2 { margin-bottom: 10px; }
 }
 @media (min-width: 900px) and (max-width: 1200px) and (hover: hover) and (pointer: fine) { .th-chiffres > div { min-width: 0; padding: 6px 10px; } .th-chiffres b { font-size: 16px; } }
+
+/* Bouton « ← nom du thème » quand on vient de la page d'un thème */
+.retours { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.retours .retour-theme { margin: 0; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .retours + .lien.retour, .retours + .noprint { align-self: flex-start; }
+  .lien.retour.retour-theme { background: var(--marque); border-color: var(--marque); color: #fff; }
+}
