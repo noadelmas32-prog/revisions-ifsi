@@ -9,7 +9,7 @@
   const DOMS = Object.keys(DOM).filter(d => SERVICES.some(s => s.domaine === d));
   const CLE = 'ifsi-stage-v1';
   // Téléphone : le jeu de l'hôpital en 3D n'y est pas proposé (trop petit, commandes clavier et souris).
-  const TEL = (window.matchMedia && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700) || /iPhone|Android.+Mobile/.test(navigator.userAgent);
+  const TEL = (window.matchMedia && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700) || /iPhone|Android.+Mobile/.test(navigator.userAgent) || /[?&]tel=1\b/.test(location.search);
   if (TEL) document.documentElement.classList.add('tel');
   const app = document.getElementById('app');
   const barre = document.getElementById('barre');
@@ -176,8 +176,7 @@
   // Accueil : seulement l'essentiel du jour
   function accueil() {
     ecran = 'accueil'; G = null; R = null; onglet = 'accueil';
-    app.innerHTML = `<section class="hero hero-court"><div><h1>${S.gardes || Object.keys(S.q).length ? 'Bon retour !' : 'Bienvenue !'}</h1>
-        <p>Que veux-tu faire aujourd'hui ? Tout le reste est dans la barre en bas.</p></div></section>` + (window.JEU && JEU.accueilResume ? JEU.accueilResume() : '');
+    app.innerHTML = `<h1 class="salut">${S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋'}</h1><p class="salut-sous">Qu'est-ce qu'on révise aujourd'hui ?</p>` + (window.JEU && JEU.accueilResume ? JEU.accueilResume() : '');
     majBarre(); window.scrollTo(0, 0);
   }
 

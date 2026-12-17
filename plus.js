@@ -41,21 +41,43 @@
 
   // ---------- Accueil et page d'un thème ----------
   const banniereSel = () => { const ch = J.choisis(); return ch.length ? `<div class="carte selbanniere"><span>🎯 <b>Ta sélection : ${ch.length} thème${ch.length > 1 ? 's' : ''}</b> — tout ce que tu lances porte dessus.</span><span><button class="lien" data-a="choisir">Modifier</button> · <button class="lien" data-a="viderSel">Revenir à tout le programme</button></span></div>` : ''; };
-  // Onglet Accueil : la séance du jour et ce qui presse
-  J.accueilResume = () => {
-    const p = prochain(), top = aReviser()[0], fait = E('seance').d === J.jour(), err = J.nbErreurs(), pour = J.choisis().length ? ' · sur ta sélection' : '';
-    return `${banniereSel()}
-      <button class="mode principal grande" data-a="jour"><b>📅 Séance du jour ${fait ? '✔' : ''}</b><span>${fait ? 'Faite aujourd\'hui — tu peux en refaire une' : 'Environ 20 minutes : QCM, un schéma, deux questions ouvertes'}${pour}</span><em>${fait ? 'Recommencer' : 'Commencer'} →</em></button>
-      <div class="modes deux">
-        <button class="mode" data-a="nuit"><b>⚡ Quiz rapide</b><span>15 questions${pour}</span></button>
-        ${err ? `<button class="mode" data-a="erreurs"><b>🩹 Mes erreurs</b><span>${err} question${err > 1 ? 's' : ''} à revoir</span></button>` : '<button class="mode" data-a="programme"><b>📚 Mes cours</b><span>Fiches et thèmes</span></button>'}
-      </div>
-      <div class="carte infos">
-        <p>${p ? `⏳ Prochain partiel : <b>${esc(p[0])}</b> dans <b>${jours(p[1])} jour${jours(p[1]) > 1 ? 's' : ''}</b>.` : '🗓️ Ajoute les dates de tes partiels dans l\'onglet <button class="lien" data-a="onglet" data-o="suivi">Suivi</button> pour avoir un planning.'}</p>
-        ${top ? `<p>🎯 À travailler en priorité : <button class="lien" data-a="service" data-id="${top.s.id}">${esc(top.s.nom)}</button></p>` : ''}
-      </div>
-      ${J.TEL ? '<p class="conseil tel-info">📱 Le <b>jeu de l\'hôpital en 3D</b> n\'est pas disponible sur téléphone : il se joue sur ordinateur. Tout le reste fonctionne ici.</p>' : ''}`;
+  // Onglet Accueil : de grandes cases de couleur, une par façon de réviser (comme l'appli du CIS)
+  const ICO = {
+    cal: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m9 15 2 2 4-4"/>',
+    livre: '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M9 7.5h7M9 11h5"/>',
+    eclair: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    pansement: '<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10 10h.01M14 14h.01M12 12h.01M10 14h.01M14 10h.01"/>',
+    puzzle: '<path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/>',
+    stylo: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M14 6l3 3M4 22h16"/>',
+    copie: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 11h6M9 15h4"/><circle cx="17.5" cy="17.5" r="3.5" fill="currentColor" stroke="none" opacity=".35"/>',
+    courbe: '<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>',
+    hopital: '<path d="M4 21V7l8-4 8 4v14"/><path d="M10 21v-5h4v5M12 7v5M9.5 9.5h5"/>',
+    chev: '<path d="m9 6 6 6-6 6"/>'
   };
+  const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+  const caseG = (a, k, col, t, sub, badge, extra) => `<button class="case case-grande" data-a="${a}" ${extra || ''} style="--c:${col}">${badge ? `<em class="case-b">${badge}</em>` : ''}<span class="case-i">${ic(k)}</span><span class="case-t"><b>${t}</b><small>${sub}</small></span><span class="case-f">${ic('chev')}</span></button>`;
+  const caseP = (a, k, col, t, sub, badge, extra) => `<button class="case" data-a="${a}" ${extra || ''} style="--c:${col}">${badge ? `<em class="case-b">${badge}</em>` : ''}<span class="case-i">${ic(k)}</span><b>${t}</b><small>${sub}</small></button>`;
+  J.accueilResume = () => {
+    const p = prochain(), top = aReviser()[0], fait = E('seance').d === J.jour(), err = J.nbErreurs(), sel = J.choisis().length;
+    const info = p ? `⏳ <b>${esc(p[0])}</b> dans <b>${jours(p[1])} jour${jours(p[1]) > 1 ? 's' : ''}</b>` : (top ? `🎯 À revoir : <button class="lien" data-a="service" data-id="${top.s.id}">${esc(top.s.nom)}</button>` : '');
+    return `${sel ? `<button class="bandeau-sel" data-a="choisir">🎯 Ta sélection : <b>${sel} thème${sel > 1 ? 's' : ''}</b><span>Modifier</span></button>` : ''}
+      ${info ? `<p class="info-jour">${info}</p>` : ''}
+      <div class="cases">
+        ${caseG('jour', 'cal', '#0a93a6', 'Séance du jour', fait ? 'Faite aujourd\'hui · tu peux en refaire une' : '20 minutes : QCM, schéma, questions', fait ? '✔' : '')}
+        <div class="cases-carres">
+          ${caseP('programme', 'livre', '#2f6fd6', 'Mes cours', 'Fiches par UE')}
+          ${caseP('nuit', 'eclair', '#e07b1a', 'Quiz rapide', '15 questions')}
+          ${caseP('schemas', 'puzzle', '#1f9d6b', 'Schémas', 'À compléter')}
+          ${caseP('ouvertes', 'stylo', '#7a4fd6', 'Questions ouvertes', 'Type partiel')}
+          ${caseP('partiel', 'copie', '#36495a', 'Partiel blanc', 'Noté sur 20')}
+          ${err ? caseP('erreurs', 'pansement', '#d64545', 'Mes erreurs', err + ' à revoir', err > 99 ? '99+' : err) : caseP('onglet', 'courbe', '#b8860b', 'Ma progression', 'Notes et partiels', '', 'data-o="suivi"')}
+          ${J.TEL ? '' : caseP('surprise', 'hopital', '#c2416b', 'Garde à l\'hôpital', 'Jeu en 3D')}
+        </div>
+      </div>`;
+  };
+  // L'accueil occupe tout l'écran, sans défiler : on le repère dès qu'il est affiché
+  { const app = document.getElementById('app'); const maj = () => document.body.classList.toggle('accueil-plein', !!(app && app.querySelector(':scope > .cases')));
+    if (app) new MutationObserver(maj).observe(app, { childList: true }); maj(); }
   // Onglet S'entraîner : toutes les façons de réviser, au même endroit
   function entrainer() {
     J.setOnglet('entrainer');

@@ -469,3 +469,62 @@ body.av-ouvert { overflow: hidden; }
 .av-etoiles button:active { transform: scale(.9); }
 #av-texte { width: 100%; border-radius: 12px; border: 2px solid var(--trait); background: var(--fond); color: var(--texte); padding: 10px 12px; font: inherit; resize: vertical; }
 .av-erreur { color: #e85d5d; font-weight: 700; margin: 0 0 8px; }
+
+/* Accueil en grandes cases de couleur (comme l'appli du CIS) */
+.salut { margin: 2px 0 0; font-size: 24px; letter-spacing: -.01em; }
+.salut-sous { margin: 0 0 10px; color: var(--doux); }
+.info-jour { margin: 0 0 10px; padding: 9px 14px; border-radius: 14px; background: var(--carte); box-shadow: var(--ombre); font-size: 14.5px; }
+.bandeau-sel { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--marque) 14%, var(--carte)); color: var(--texte); text-align: left; font-size: 14px; }
+.bandeau-sel span { margin-left: auto; font-weight: 700; color: var(--marque); }
+.cases { display: grid; gap: 12px; max-width: 760px; }
+.cases-carres { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 700px) { .cases-carres { grid-template-columns: repeat(3, 1fr); } }
+.case { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; min-height: 108px; border-radius: 20px; text-align: left; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 88%, #fff) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 85%, #000) 100%); box-shadow: 0 12px 24px -16px var(--c); transition: transform .15s; }
+.case:active { transform: scale(.97); }
+@media (hover: hover) { .case:hover { transform: translateY(-3px); } }
+.case b { margin-top: auto; font-size: 16.5px; line-height: 1.15; }
+.case small { font-size: 12.5px; color: rgba(255, 255, 255, .9); }
+.case-i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .2); margin-bottom: 8px; }
+.case-i svg { width: 24px; height: 24px; }
+.case-b { position: absolute; top: 10px; right: 10px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: #fff; color: var(--c); font-style: normal; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+.case-grande { flex-direction: row; align-items: center; gap: 14px; min-height: 96px; padding: 16px 18px; }
+.case-grande .case-i { width: 56px; height: 56px; border-radius: 16px; margin: 0; flex: none; }
+.case-grande .case-i svg { width: 30px; height: 30px; }
+.case-grande .case-t { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.case-grande b { margin: 0; font-size: 20px; }
+.case-grande small { font-size: 13.5px; }
+.case-grande .case-f svg { width: 22px; height: 22px; opacity: .8; }
+.case-grande .case-b { position: static; order: 3; }
+@media (min-width: 700px) {
+  .cases { gap: 16px; } .cases-carres { gap: 16px; }
+  .case { min-height: 170px; padding: 20px; border-radius: 24px; }
+  .case b { font-size: 20px; } .case small { font-size: 14px; }
+  .case-i { width: 52px; height: 52px; border-radius: 15px; } .case-i svg { width: 28px; height: 28px; }
+  .case-grande { min-height: 130px; padding: 22px 24px; } .case-grande b { font-size: 24px; }
+  .case-grande .case-i { width: 68px; height: 68px; } .case-grande .case-i svg { width: 36px; height: 36px; }
+  .salut { font-size: 30px; }
+}
+
+/* Plus de barre de défilement visible (on peut toujours faire défiler au doigt ou à la molette) */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Accueil en pleine page : les cases remplissent tout l'écran, rien en dessous */
+body.accueil-plein { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
+body.accueil-plein #app { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-top: 12px;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+body.accueil-plein .cases { flex: 1; min-height: 0; max-width: none; grid-template-rows: auto 1fr; }
+body.accueil-plein .cases-carres { min-height: 0; grid-auto-rows: 1fr; }
+body.accueil-plein .case { min-height: 0; }
+body.accueil-plein .case-grande { min-height: 88px; }
+body.accueil-plein .salut, body.accueil-plein .salut-sous, body.accueil-plein .info-jour, body.accueil-plein .bandeau-sel { flex: none; }
+@media (max-height: 640px) { body.accueil-plein .salut-sous { display: none; } body.accueil-plein .case-i { margin-bottom: 4px; } }
+.case-i { flex: none; }
+.cases-carres > .case:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 700px) { .cases-carres > .case:last-child:nth-child(odd) { grid-column: auto; } .cases-carres > .case:nth-child(7):last-child { grid-column: 1 / -1; } }
+body.accueil-plein .case { overflow: hidden; justify-content: flex-end; }
+body.accueil-plein .case b { margin-top: 0; }
+body.accueil-plein .case:not(.case-grande) .case-i { position: absolute; top: 12px; left: 14px; margin: 0; }
+@media (min-width: 700px) { body.accueil-plein .case:not(.case-grande) .case-i { top: 18px; left: 20px; } }
+@media (max-width: 699px) { .cases-carres > .case[data-a="surprise"] { display: none; } }
