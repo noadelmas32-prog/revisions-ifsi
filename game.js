@@ -151,6 +151,22 @@
   }
   const texteTheme = s => [s.nom, s.ue, s.code, s.lieu, (DOM[s.domaine] || {}).nom, (s.fiche || []).join(' ')].join(' ');
 
+  // Profil (prénom et photo), gardé sur l'appareil avec la progression
+  const prof = () => S.profil || (S.profil = {});
+  const prenom = () => (prof().nom || '').trim();
+  const avatar = (cls = '') => prof().photo ? `<img class="avatar ${cls}" src="${prof().photo}" alt="">` : `<span class="avatar avatar-ini ${cls}">${prenom() ? esc(prenom()[0].toUpperCase()) : '👤'}</span>`;
+  function choisirPhoto(fichier) {
+    if (!fichier || !/^image\//.test(fichier.type)) return;
+    const lire = new FileReader();
+    lire.onload = () => { const img = new Image(); img.onload = () => {
+      const c = document.createElement('canvas'), t = 200, cote = Math.min(img.width, img.height); c.width = c.height = t;
+      c.getContext('2d').drawImage(img, (img.width - cote) / 2, (img.height - cote) / 2, cote, cote, 0, 0, t, t);
+      prof().photo = c.toDataURL('image/jpeg', 0.82); sauver(); badges(); }; img.src = lire.result; };
+    lire.readAsDataURL(fichier);
+  }
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'photo-moi') choisirPhoto(e.target.files[0]); });
+  let tNom = null; document.addEventListener('input', e => { if (!e.target || e.target.id !== 'nom-moi') return; clearTimeout(tNom); const v = e.target.value; tNom = setTimeout(() => { prof().nom = v.trim().slice(0, 24); sauver(); majBarre(); }, 300); });
+
   // Fenêtre de confirmation aux couleurs de l'appli (remplace la fenêtre grise du navigateur)
   function demander(o) {
     return new Promise(fin => {
@@ -181,7 +197,7 @@
       <button class="pastille pc-seul ${ecran === 'accueil' ? 'pc-on' : ''}" data-a="accueil" title="Revenir aux cases de l'accueil">🏠 <span>Accueil</span></button>
       <button class="pastille pc-seul ${ecran === 'choisir' ? 'pc-on' : ''}" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Mes thèmes</span></button>
       <button class="pastille pc-seul ${onglet === 'suivi' && ecran !== 'accueil' && ecran !== 'badges' ? 'pc-on' : ''}" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
-      <button class="pastille pc-seul pc-niv ${ecran === 'badges' ? 'pc-on' : ''}" data-a="badges" title="${S.xp} / ${b} points · ${S.serie} jour(s) d'affilée">⭐ <span>Niv. ${n + 1}</span>${S.serie ? ' · 🔥 ' + S.serie : ''}</button>
+      <button class="pastille pc-seul pc-niv ${ecran === 'badges' ? 'pc-on' : ''}" data-a="badges" title="${S.xp} / ${b} points · ${S.serie} jour(s) d'affilée">${avatar('mini')} <span>${prenom() ? esc(prenom()) + ' · ' : ''}Niv. ${n + 1}</span>${S.serie ? ' · 🔥 ' + S.serie : ''}</button>
       <span class="pastille" title="Jours de révision d'affilée">🔥 ${S.serie}</span>
       <button class="pastille" data-a="badges" title="Badges et progression">🏅</button>
       <button class="pastille" data-a="son" title="Son">${S.son ? '🔊' : '🔇'}</button>
@@ -197,7 +213,7 @@
     </button>`;
   }
   // ---------- Barre d'onglets en bas : une page par usage, pour ne pas tout mettre au même endroit ----------
-  const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Cours'], ['choisir', '🎯', 'Thèmes'], ['suivi', '📊', 'Suivi']]; // « Progrès » : bouton ⭐ en haut
+  const ONGLETS = [['accueil', '🏠', 'Accueil'], ['badges', '', 'Moi']]; // le reste est dans les cases de l'accueil et la page Moi
   let onglet = 'accueil';
   let domActif = '', coursDom = '', rechCours = '', rechThemes = '';
   let themeRetour = ''; // thème d'où l'on vient : les « retour » y ramènent
@@ -207,7 +223,7 @@
     const n = document.getElementById('onglets'); if (!n) return;
     const cache = ['garde', 'salle', 'partiel'].includes(ecran);
     n.hidden = cache; document.body.classList.toggle('avec-onglets', !cache);
-    n.innerHTML = ONGLETS.map(o => `<button data-a="onglet" data-o="${o[0]}" class="${onglet === o[0] ? 'on' : ''}" aria-current="${onglet === o[0] ? 'page' : 'false'}"><span class="i">${o[1]}</span><span class="t">${o[2]}</span></button>`).join('');
+    n.innerHTML = ONGLETS.map(o => `<button data-a="onglet" data-o="${o[0]}" class="${onglet === o[0] ? 'on' : ''}" aria-current="${onglet === o[0] ? 'page' : 'false'}"><span class="i">${o[0] === 'badges' ? avatar('mini') : o[1]}</span><span class="t">${o[2]}</span></button>`).join('');
   }
   const setOnglet = o => { onglet = o; majNav(); };
 
@@ -215,7 +231,7 @@
   function accueil() {
     themeRetour = ''; rechCours = ''; rechThemes = ''; if (window.JEU) window.JEU.seance = null; // revenir à l'accueil arrête la séance en cours
     ecran = 'accueil'; G = null; R = null; onglet = 'accueil';
-    app.innerHTML = (window.JEU && JEU.accueilResume ? JEU.accueilResume(S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋') : '');
+    app.innerHTML = (window.JEU && JEU.accueilResume ? JEU.accueilResume(prenom() ? 'Bonjour ' + esc(prenom()) + ' 👋' : S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋') : '');
     majBarre(); window.scrollTo(0, 0);
   }
 
@@ -524,7 +540,9 @@
       const n = niveau(S.xp), a = seuil(n), b = seuil(n + 1), ok = BADGES.filter(x => S.badges[x.id]).length, fr = d => d.split('-').reverse().join('/');
       app.innerHTML = `<div class="selpc prog-pc">
         <aside class="selpc-gauche">
-          <h1>⭐ Ta progression</h1>
+          <div class="moi-carte"><label class="moi-photo" title="Choisir une photo">${avatar('grand')}<span class="moi-cam">📷</span><input type="file" id="photo-moi" accept="image/*" hidden></label>
+            <div class="moi-id"><small>Ton prénom</small><input id="nom-moi" class="moi-nom" maxlength="24" placeholder="Écris ton prénom" value="${esc(prenom())}" autocomplete="given-name" data-share-edit="prenom">
+            ${prof().photo ? '<button class="lien moi-sans" data-a="sansPhoto">Retirer la photo</button>' : '<small class="moi-aide">Touche le rond pour mettre une photo</small>'}</div></div>
           <div class="prog-niv"><span class="prog-nivn">${n + 1}</span><div><small>Niveau</small><b>${esc(titre(n))}</b></div></div>
           <div class="prog-xp"><div class="jauge"><i style="width:${Math.round((S.xp - a) / (b - a) * 100)}%"></i></div><small>${S.xp} / ${b} points · encore ${b - S.xp} pour le niveau ${n + 2}</small></div>
           <div class="suivi-stats">
@@ -535,7 +553,7 @@
             <div class="suivi-stat"><b>🔥 ${S.serie}</b><span>Jours d'affilée</span></div>
             <div class="suivi-stat"><b>${ok} / ${BADGES.length}</b><span>Badges obtenus</span></div>
           </div>
-          <div class="suivi-liens"><button class="btn second" data-a="onglet" data-o="suivi">📊 Voir mon suivi par UE</button><button class="btn second" type="button" onclick="window.verifierMaj && verifierMaj(this)">🔄 Mettre à jour</button><button class="lien prog-raz" data-a="raz">Effacer toute ma progression</button></div>
+          <div class="suivi-liens moi-liens"><button class="btn second" data-a="onglet" data-o="suivi">📊 Mon suivi par UE</button><button class="btn second" data-a="onglet" data-o="choisir">🎯 Mes thèmes</button><button class="btn second" data-a="avis">💬 Donner mon avis</button><button class="btn second" type="button" onclick="window.verifierMaj && verifierMaj(this)">🔄 Mettre à jour</button><button class="lien prog-raz" data-a="raz">Effacer toute ma progression</button></div>
         </aside>
         <section class="selpc-droite prog-droite">
           <div class="suivi-bloc"><h2>🏅 Badges <small>${ok} sur ${BADGES.length} obtenus</small></h2>
@@ -570,6 +588,7 @@
     conseil: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'tutrice')),
     vue: () => { S.vue = S.vue === 'dessus' ? 'personne' : 'dessus'; sauver(); sansFPS = false; JEU.actions.entrainer(); },
     domSel: el => { domActif = el.dataset.d; choisir(); },
+    sansPhoto: () => { delete prof().photo; sauver(); badges(); },
     vueSet: el => { S.vue = el.dataset.v; sauver(); sansFPS = false; if (ecran === 'service' && themeRetour) service(themeRetour); },
     coursDom: el => { coursDom = el.dataset.d; programme(); },
     nuit: () => lancer('nuit'),

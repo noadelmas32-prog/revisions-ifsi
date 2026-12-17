@@ -1609,3 +1609,38 @@ body.accueil-plein { padding-top: calc(var(--hb) + env(safe-area-inset-top)); }
   body:has(.selpc) #app, body:has(.cpc) #app, body:has(.th-pc) #app, body:has(.fpc) #app, body:has(.ovpc) #app, body:has(.pbpc) #app, body:has(.suivi-pc) #app, body:has(.prog-pc) #app { height: calc(100vh - var(--hb)); }
 }
 .salle.fps { z-index: 40 !important; } /* la visite 3D passe devant la barre du haut, comme avant */
+
+/* Profil : photo ou initiale, prénom */
+.avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; background: color-mix(in srgb, var(--marque) 30%, var(--carte)); color: var(--texte); font-weight: 800; font-size: 13px; vertical-align: middle; }
+.avatar.mini { width: 26px; height: 26px; font-size: 12px; }
+.avatar.grand { width: 84px; height: 84px; font-size: 34px; border: 3px solid var(--marque); }
+.pastille .avatar.mini { width: 22px; height: 22px; margin: -2px 0; }
+.moi-carte { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--trait); }
+.moi-photo { position: relative; cursor: pointer; flex: none; }
+.moi-cam { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--marque); font-size: 14px; border: 2px solid var(--carte); }
+.moi-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.moi-id small { color: var(--doux); font-size: 12px; }
+.moi-nom { font: inherit; font-size: 20px; font-weight: 800; padding: 6px 10px; margin-left: -10px; border-radius: 10px; border: 2px solid transparent; background: transparent; color: var(--texte); width: 100%; }
+.moi-nom:hover { border-color: var(--trait); }
+.moi-nom:focus { outline: none; border-color: var(--marque); background: var(--fond); }
+.moi-sans { align-self: flex-start; font-size: 12.5px; padding: 0; }
+.moi-liens .btn { font-size: 14px; }
+#onglets .i .avatar.mini { width: 24px; height: 24px; }
+
+/* Téléphone et tablette : barre du bas à deux boutons, cases de l'accueil sur tout l'écran */
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  #onglets { grid-template-columns: 1fr 1fr !important; width: min(260px, calc(100% - 40px)); }
+  #onglets .t { display: inline !important; }
+  #onglets button { color: var(--doux); }
+  body.accueil-plein { padding-bottom: 0 !important; }
+  body.accueil-plein #app { padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+  body.avec-onglets:not(.accueil-plein) { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .moi-liens { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px !important; }
+  .moi-liens .btn { padding: 8px 6px; font-size: 13px; white-space: nowrap; }
+  .moi-liens .prog-raz { grid-column: 1 / -1; }
+  .prog-pc .avatar.grand { width: 64px; height: 64px; font-size: 26px; }
+  .prog-pc .moi-nom { font-size: 18px; }
+  .prog-pc .selpc-gauche { gap: 10px; }
+}
