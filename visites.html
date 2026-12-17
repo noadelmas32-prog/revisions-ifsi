@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>Visites et avis — révisions IFSI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="stylesheet" href="style.css">
+<style>
+  main { max-width: 900px; margin: auto; padding: 16px 16px 40px; }
+  .connexion { max-width: 420px; margin: 12vh auto 0; display: grid; gap: 10px; }
+  .connexion input { font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--trait); background: var(--carte); color: var(--texte); }
+  .barres { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; align-items: end; height: 140px; margin: 10px 0 4px; }
+  .barres i { display: block; background: var(--marque); border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
+  .barres i:hover::after { content: attr(data-t); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: var(--carte); color: var(--texte); padding: 2px 6px; border-radius: 6px; font-size: 12px; white-space: nowrap; box-shadow: var(--ombre); }
+  .axe { display: flex; justify-content: space-between; color: var(--doux); font-size: 12px; }
+  .avis { display: grid; gap: 10px; }
+  .avis .carte { padding: 12px 14px; }
+  .avis .haut { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .etoiles-avis { color: var(--or); letter-spacing: 2px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  .tags span { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--marque) 16%, transparent); }
+  .texte-avis { margin: 8px 0 0; white-space: pre-wrap; }
+  .rep { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+  .rep span:nth-child(even) { color: var(--doux); text-align: right; }
+  h2 { margin: 26px 0 8px; font-size: 19px; }
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script>
+(() => {
+  const m = document.getElementById('m');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const jourISO = d => d.toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' });
+  const fr = iso => iso.split('-').reverse().join('/');
+  function connexion(msg) {
+    m.innerHTML = `<form class="connexion carte" style="padding:22px">
+      <h1 style="margin:0">📊 Visites et avis</h1><p class="sous" style="margin:0">Page réservée. Entre ton code.</p>
+      <input id="code" type="password" autocomplete="current-password" placeholder="Code" required>
+      ${msg ? `<p style="color:#e85d5d;margin:0;font-weight:700">${esc(msg)}</p>` : ''}
+      <button class="btn" type="submit">Voir les chiffres</button></form>`;
+    m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); charger(document.getElementById('code').value.trim()); });
+  }
+  async function charger(code) {
+    m.innerHTML = '<p class="sous" style="margin-top:20vh;text-align:center">Chargement…</p>';
+    let r; try { r = await fetch('/api/stats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }).then(x => x.json()); } catch (e) { r = { ok: false, erreur: 'réseau' }; }
+    if (!r.ok) return connexion(r.erreur === 'code' ? 'Code incorrect.' : 'Impossible de charger les chiffres pour le moment.');
+    try { localStorage.setItem('ifsi-admin', code); } catch (e) {}
+    afficher(r);
+  }
+  function afficher(r) {
+    const auj = new Date(), jours = [];
+    for (let i = 29; i >= 0; i--) { const d = new Date(auj); d.setDate(d.getDate() - i); jours.push(jourISO(d)); }
+    const n = j => r.parJour[j] || 0, max = Math.max(1, ...jours.map(n));
+    const somme = l => l.reduce((a, j) => a + n(j), 0);
+    const nouveaux7 = jours.slice(-7).reduce((a, j) => a + (r.nouveaux[j] || 0), 0);
+    const A = r.avis, moy = A.length ? (A.reduce((a, x) => a + x.note, 0) / A.length) : 0;
+    const compte = (cle, multi) => { const c = {}; A.forEach(x => (multi ? x[cle] : [x[cle]]).filter(Boolean).forEach(v => { c[v] = (c[v] || 0) + 1; })); return Object.entries(c).sort((a, b) => b[1] - a[1]); };
+    const bloc = (titre, l) => `<div class="carte" style="padding:12px 14px"><b>${titre}</b><div class="rep" style="margin-top:6px">${l.length ? l.map(e => `<span>${esc(e[0])}</span><span>${e[1]}</span>`).join('') : '<span>—</span><span></span>'}</div></div>`;
+    m.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <h1 style="margin:0">📊 Visites et avis</h1><span><button class="btn second" id="maj">↻ Actualiser</button> <a class="btn second" href="/">Le site</a></span></div>
+      <p class="sous">Une visite = un appareil (téléphone ou ordinateur) qui ouvre le site dans la journée. Les chiffres sont anonymes.</p>
+      <div class="chiffres">
+        <div class="chiffre"><b>${n(jours[29])}</b><span>Appareils aujourd'hui</span></div>
+        <div class="chiffre"><b>${somme(jours.slice(-7))}</b><span>Visites sur 7 jours</span></div>
+        <div class="chiffre"><b>${somme(jours)}</b><span>Visites sur 30 jours</span></div>
+        <div class="chiffre"><b>${r.appareils}</b><span>Appareils différents depuis le début</span></div>
+        <div class="chiffre"><b>${nouveaux7}</b><span>Nouveaux appareils sur 7 jours</span></div>
+      </div>
+      <h2>Visites par jour (30 derniers jours)</h2>
+      <div class="carte" style="padding:12px 14px"><div class="barres">${jours.map(j => `<i style="height:${Math.round(n(j) / max * 100)}%" data-t="${fr(j)} : ${n(j)}"></i>`).join('')}</div>
+        <div class="axe"><span>${fr(jours[0])}</span><span>aujourd'hui</span></div></div>
+      <h2>Questionnaire de satisfaction</h2>
+      <div class="chiffres">
+        <div class="chiffre"><b>${A.length}</b><span>Réponses</span></div>
+        <div class="chiffre"><b>${A.length ? moy.toFixed(1).replace('.', ',') + ' / 5' : '—'}</b><span>Note moyenne</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px">
+        ${bloc('Le plus utilisé', compte('usages', true))}${bloc('Facile à utiliser ?', compte('facile'))}${bloc('Le conseillerait ?', compte('reco'))}${bloc('Année', compte('annee'))}${bloc('Appareil', compte('appareil'))}
+      </div>
+      <h2>Toutes les réponses</h2>
+      <div class="avis">${A.length ? A.map(x => `<div class="carte"><div class="haut"><span class="etoiles-avis">${'★'.repeat(x.note)}${'☆'.repeat(5 - x.note)}</span><small class="sous">${esc(new Date(x.date).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' }))} · ${esc(x.appareil || '')}</small></div>
+        <div class="tags">${[...(x.usages || []), x.facile, x.reco && 'Conseillerait : ' + x.reco, x.annee].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div>
+        ${x.ameliorer ? `<p class="texte-avis">💬 ${esc(x.ameliorer)}</p>` : ''}</div>`).join('') : '<p class="sous">Pas encore de réponse.</p>'}</div>`;
+    document.getElementById('maj').onclick = () => charger(lire('ifsi-admin') || '');
+  }
+  const c = lire('ifsi-admin'); c ? charger(c) : connexion();
+})();
+</script>
+</body>
+</html>
