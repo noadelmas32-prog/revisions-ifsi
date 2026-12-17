@@ -1713,3 +1713,38 @@ body.accueil-plein { padding-top: calc(var(--hb) + env(safe-area-inset-top)); }
   .mt-pc .selpc-tete .dom-lettre { width: 32px; height: 32px; font-size: 15px; }
   .mt-pc .selpc-tete h2 { font-size: 15px; line-height: 1.25; }
 }
+
+/* Mes cours sur téléphone et tablette : en-tête, recherche et domaines fixes ; seule la liste défile ; cartes plus grandes et sobres */
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body:has(.cpc) { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0 !important; }
+  body:has(.cpc) #app { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 12px 14px calc(78px + env(safe-area-inset-bottom)) !important; }
+  .cpc { flex: 1; min-height: 0; display: flex !important; flex-direction: column; gap: 10px; }
+  .cpc .selpc-gauche { flex: none; padding: 0; gap: 8px; background: none; box-shadow: none; border: 0; }
+  .cpc .selpc-gauche > h1 { display: none; }
+  .cpc .selpc-droite { flex: 1; min-height: 0; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; border-radius: 18px; }
+  .cpc .rl-in { padding-top: 11px; padding-bottom: 11px; background: var(--carte); }
+  .cpc .cpc-filtres { background: var(--carte); }
+  .cpc .cpc-filtres button { padding: 8px 4px; font-size: 13.5px; }
+  .cpc .selpc-doms { margin: 0; }
+  .cpc .selpc-dom { padding: 6px 12px 6px 6px; background: var(--carte); }
+  .cpc .selpc-dom .dom-lettre { width: 30px; height: 30px; font-size: 15px; }
+  .cpc .selpc-dom em.cpc-pct { display: none; }
+  .cpc .selpc-tete { position: sticky; top: 0; padding: 12px 14px; gap: 10px; }
+  .cpc .selpc-tete .dom-lettre { width: 32px; height: 32px; font-size: 15px; }
+  .cpc .selpc-tete h2 { font-size: 16px; line-height: 1.25; }
+  .cpc .selpc-tete small { font-size: 12.5px; }
+  .cpc .selpc-ue { padding: 14px 12px 6px; }
+  .cpc .selpc-uet { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 10px; }
+  .cpc .cpc-uen { font-size: 16.5px; line-height: 1.3; }
+  .cpc .cpc-uei { font-size: 13px; }
+  .cpc .cpc-viser { align-self: flex-start; padding: 7px 12px; font-size: 13px; }
+  .cpc .cpc-grille { grid-template-columns: 1fr; gap: 10px; }
+  .cpc .cpc-carte { padding: 14px; gap: 14px; border-width: 1px; border-left-width: 5px; border-radius: 14px; }
+  .cpc .cpc-ico { font-size: 30px; width: 40px; }
+  .cpc .cpc-txt b { font-size: 17px; line-height: 1.3; }
+  .cpc .cpc-txt small { font-size: 13.5px; }
+  .cpc .cpc-bas { margin-top: 8px; }
+  .cpc .cpc-barre { height: 7px; }
+  .cpc .cpc-carte:hover { transform: none; }
+}
+@media (min-width: 700px) and (pointer: coarse), (min-width: 700px) and (max-width: 899px) { .cpc .cpc-grille { grid-template-columns: 1fr 1fr; } }

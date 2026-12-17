@@ -91,6 +91,10 @@
   // L'accueil occupe tout l'écran, sans défiler : on le repère dès qu'il est affiché
   { const app = document.getElementById('app'); const maj = () => document.body.classList.toggle('accueil-plein', !!(app && app.querySelector(':scope > .cases')));
     if (app) new MutationObserver(maj).observe(app, { childList: true }); maj(); }
+  // Rangées de domaines qui glissent : après chaque affichage, le domaine choisi reste visible (centré), sans revenir au début
+  { const app = document.getElementById('app'), centrer = () => document.querySelectorAll('.selpc-doms').forEach(nav => { const b = nav.querySelector('.on'); if (!b || nav.scrollWidth <= nav.clientWidth) return;
+      nav.scrollLeft += b.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - b.offsetWidth) / 2; });
+    if (app) new MutationObserver(() => requestAnimationFrame(centrer)).observe(app, { childList: true }); }
   // Barre du bas : elle se cache quand on descend pour lire, et revient dès qu'on remonte
   { let y0 = window.scrollY; window.addEventListener('scroll', () => { const y = window.scrollY, n = document.getElementById('onglets'); if (!n) return;
       if (y > y0 + 8 && y > 80) n.classList.add('cache'); else if (y < y0 - 8 || y < 80) n.classList.remove('cache'); y0 = y; }, { passive: true }); }

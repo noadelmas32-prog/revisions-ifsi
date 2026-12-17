@@ -248,7 +248,8 @@
       const carte = s => { const m = Math.round(maitrise(s) * 100), lu = (S.lu || {})[s.id]; return `<button class="cpc-carte" data-a="service" data-id="${s.id}" style="--t:${s.couleur}">
         <span class="cpc-ico">${s.icone}</span><span class="cpc-txt"><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${s.questions.length} questions${lu ? ' · fiche lue' : ''}${(S.sel || {})[s.id] ? ' · 🎯' : ''}</small>
         <span class="cpc-bas"><span class="cpc-barre"><i style="width:${m}%"></i></span>${etoiles(nbEtoiles(S.best[s.id]))}</span></span></button>`; };
-      app.innerHTML = `<div class="selpc cpc" style="--c:${d ? DOM[d].couleur : 'var(--marque)'}">
+      app.innerHTML = `<div class="tete-mob"><button class="tm-retour" data-a="retourPrec" aria-label="Revenir à la page d'avant">←</button><h1>📚 Mes cours</h1><span class="tm-chip">${V.length} thèmes</span></div>
+      <div class="selpc cpc" style="--c:${d ? DOM[d].couleur : 'var(--marque)'}">
         <aside class="selpc-gauche">
           <h1>📚 Mes cours</h1>
           <div class="rl-boite">${champRech(rechCours, 'Chercher un thème, une UE, un mot…')}</div>
