@@ -20,6 +20,14 @@
     if (!occupe() && document.visibilityState === 'visible' && window.JEU && JEU.ecran === 'accueil') location.reload();
     else montrer();
   }
+  // Bouton « Mettre à jour » : vérifie tout de suite ; recharge s'il y a mieux, sinon le dit
+  window.verifierMaj = async bouton => {
+    if (bouton) { bouton.disabled = true; bouton.textContent = '🔄 Vérification…'; }
+    const v = await lire();
+    if (v && actuelle && v !== actuelle) { location.reload(); return; }
+    try { const r = await navigator.serviceWorker?.getRegistrations?.(); (r || []).forEach(x => x.update && x.update()); } catch (e) { /* rien */ }
+    if (bouton) { bouton.textContent = v ? '✓ Tu as la dernière version' : '✓ À jour (hors ligne ?)'; setTimeout(() => { bouton.disabled = false; bouton.textContent = '🔄 Mettre à jour'; }, 2500); }
+  };
   verifier();
   setInterval(verifier, 3 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier(); });

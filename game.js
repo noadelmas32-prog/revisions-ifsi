@@ -137,6 +137,20 @@
   }
   const nbErreurs = () => perim().flatMap(toutes).filter(q => (S.q[q.id] || {}).ko > 0 && S.q[q.id].b < 2).length;
 
+  // Recherche en direct : les résultats changent à chaque lettre, sans recharger la page
+  const sansAccent = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const correspond = (texte, q) => { const h = sansAccent(texte); return sansAccent(q).split(' ').filter(Boolean).every(m => h.includes(m)); };
+  const champRech = (q, ph) => `<div class="rl"><span class="rl-ico">🔎</span><input type="search" class="rl-in" placeholder="${esc(ph)}" value="${esc(q || '')}" autocomplete="off" enterkeyhint="search"><button type="button" class="rl-x" aria-label="Effacer la recherche" ${q ? '' : 'hidden'}>✕</button></div>`;
+  function brancherRech(boite, lancer) {
+    const inp = boite && boite.querySelector('.rl-in'), x = boite && boite.querySelector('.rl-x'); if (!inp) return;
+    let t = null; const go = () => { x.hidden = !inp.value; lancer(inp.value.trim()); };
+    inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(go, 110); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape' && inp.value) { e.stopPropagation(); inp.value = ''; go(); } if (e.key === 'Enter') inp.blur(); });
+    x.addEventListener('click', () => { inp.value = ''; go(); inp.focus(); });
+    if (inp.value) go();
+  }
+  const texteTheme = s => [s.nom, s.ue, s.code, s.lieu, (DOM[s.domaine] || {}).nom, (s.fiche || []).join(' ')].join(' ');
+
   // Fenêtre de confirmation aux couleurs de l'appli (remplace la fenêtre grise du navigateur)
   function demander(o) {
     return new Promise(fin => {
@@ -183,10 +197,11 @@
     </button>`;
   }
   // ---------- Barre d'onglets en bas : une page par usage, pour ne pas tout mettre au même endroit ----------
-  const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Mes cours'], ['choisir', '🎯', 'Mes thèmes'], ['suivi', '📊', 'Suivi'], ['badges', '⭐', 'Progrès']];
+  const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Cours'], ['choisir', '🎯', 'Thèmes'], ['suivi', '📊', 'Suivi']]; // « Progrès » : bouton ⭐ en haut
   let onglet = 'accueil';
-  let domActif = '', coursDom = '';
+  let domActif = '', coursDom = '', rechCours = '', rechThemes = '';
   let themeRetour = ''; // thème d'où l'on vient : les « retour » y ramènent
+  const TOUCHE = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const PC = () => true; // même interface partout (ordinateur, tablette, téléphone) ; la mise en page s'adapte en CSS
   function majNav() {
     const n = document.getElementById('onglets'); if (!n) return;
@@ -198,7 +213,7 @@
 
   // Accueil : seulement l'essentiel du jour
   function accueil() {
-    themeRetour = ''; if (window.JEU) window.JEU.seance = null; // revenir à l'accueil arrête la séance en cours
+    themeRetour = ''; rechCours = ''; rechThemes = ''; if (window.JEU) window.JEU.seance = null; // revenir à l'accueil arrête la séance en cours
     ecran = 'accueil'; G = null; R = null; onglet = 'accueil';
     app.innerHTML = (window.JEU && JEU.accueilResume ? JEU.accueilResume(S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋') : '');
     majBarre(); window.scrollTo(0, 0);
@@ -220,7 +235,7 @@
       app.innerHTML = `<div class="selpc cpc" style="--c:${d ? DOM[d].couleur : 'var(--marque)'}">
         <aside class="selpc-gauche">
           <h1>📚 Mes cours</h1>
-          <button class="cpc-rech" data-a="cours">🔎 <span>Chercher un mot dans les fiches</span></button>
+          <div class="rl-boite">${champRech(rechCours, 'Chercher un thème, une UE, un mot…')}</div>
           <div class="cpc-filtres">${[['tout', 'Tout'], ['ifsi', 'Cours IFSI'], ['rti', 'Réussis ton IFSI']].map(c => `<button class="${F === c[0] ? 'on' : ''}" data-a="filtre" data-f="${c[0]}">${c[1]}</button>`).join('')}</div>
           <nav class="selpc-doms">${doms.map(x => { const lx = V.filter(s => s.domaine === x), mx = Math.round(lx.reduce((n, s) => n + maitrise(s), 0) / lx.length * 100);
             return `<button class="selpc-dom ${x === d ? 'on' : ''}" data-a="coursDom" data-d="${x}" style="--c:${DOM[x].couleur}"><span class="dom-lettre">${x}</span><span class="selpc-dt"><b>${esc(DOM[x].nom)}</b><small>${lx.length} thèmes · ${et(lx)} / ${lx.length * 3} ⭐</small></span><em class="cpc-pct">${mx} %</em></button>`; }).join('')}</nav>
@@ -232,6 +247,13 @@
               <button class="cpc-viser" data-a="viser" data-ids="${t.map(s => s.id).join(',')}">🎯 Réviser cette UE</button></div>
               ${gr.map(x => `${gr.length > 1 || x.k !== 'ifsi' ? `<div class="selpc-gr">${esc(x.t)}</div>` : ''}<div class="cpc-grille">${x.l.map(carte).join('')}</div>`).join('')}</div>`; }).join('')}</div>` : '<p class="sous" style="padding:24px">Aucun thème avec ce filtre.</p>'}
         </section></div>`;
+      const droite = document.querySelector('.cpc-droite'), origine = droite.innerHTML;
+      brancherRech(document.querySelector('.cpc .rl-boite'), q => { rechCours = q;
+        if (!q) { droite.innerHTML = origine; return; }
+        const r = V.filter(s => correspond(texteTheme(s), q));
+        droite.innerHTML = `<header class="selpc-tete rl-tete"><span class="dom-lettre">🔎</span><div><h2>${r.length} résultat${r.length > 1 ? 's' : ''}</h2><small>pour « ${esc(q)} » dans tous les domaines</small></div></header>
+          <div class="selpc-ue cpc-anim">${r.length ? `<div class="cpc-grille">${r.map(carte).join('')}</div>` : '<p class="rl-vide">Aucun thème ne correspond. Essaie un autre mot.</p>'}
+          <button class="lien rl-plein" data-a="cours">Chercher « ${esc(q)} » dans le texte complet des fiches →</button></div>`; });
       majBarre(); window.scrollTo(0, 0); return;
     }
     const chips = `<div class="filtres"><span>Afficher</span>${[['tout', 'Tout'], ['ifsi', '📘 Mes cours de l\'IFSI'], ['rti', '📙 Réussis ton IFSI']].map(c => `<button class="chip ${F === c[0] ? 'on' : ''}" data-a="filtre" data-f="${c[0]}">${c[1]}</button>`).join('')}
@@ -269,6 +291,7 @@
         <aside class="selpc-gauche">
           <h1>🎯 Mes thèmes</h1>
           <div class="selpc-compte"><b>${ch.length || 'Tout'}</b><span>${ch.length ? 'thème' + (ch.length > 1 ? 's' : '') + ' choisi' + (ch.length > 1 ? 's' : '') + `<small>${nbQ} questions · ${nbS} schémas · ${nbO} questions ouvertes</small>` : `le programme<small>Rien de coché = tout le programme (${SERVICES.length} thèmes)</small>`}</span></div>
+          <div class="rl-boite">${champRech(rechThemes, 'Chercher un thème à cocher…')}</div>
           <nav class="selpc-doms">${DOMS.map(x => { const lx = SERVICES.filter(s => s.domaine === x), n = nbT(lx);
             return `<button class="selpc-dom ${x === d ? 'on' : ''}" data-a="domSel" data-d="${x}" style="--c:${DOM[x].couleur}"><span class="dom-lettre">${x}</span><span class="selpc-dt"><b>${esc(DOM[x].nom)}</b><small>${lx.length} thèmes</small></span>${n ? `<em>${n === lx.length ? 'Tout' : n}</em>` : ''}</button>`; }).join('')}</nav>
           <div class="selpc-btns"><button class="btn" data-a="jour">📅 Séance du jour</button><button class="btn second" data-a="nuit">⚡ Quiz rapide</button>
@@ -282,6 +305,13 @@
               ${gr.map(x => `${gr.length > 1 ? `<div class="selpc-gr">${boite(ids(x.l), esc(x.t), 'n3l')}</div>` : ''}<div class="selpc-grille">${x.l.map(s => boite([s.id], `<i>${s.icone}</i><span><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${s.questions.length} questions</small></span>`, 'n4l')).join('')}</div>`).join('')}</div>`; }).join('')}
         </section></div>`;
       document.querySelectorAll('[data-mixte]').forEach(i => { i.indeterminate = true; });
+      const droiteT = document.querySelector('.selpc-droite'), origineT = droiteT.innerHTML;
+      brancherRech(document.querySelector('.selpc .rl-boite'), q => { rechThemes = q;
+        if (!q) { droiteT.innerHTML = origineT; document.querySelectorAll('[data-mixte]').forEach(i => { i.indeterminate = true; }); return; }
+        const r = SERVICES.filter(s => correspond(texteTheme(s), q));
+        droiteT.innerHTML = `<header class="selpc-tete rl-tete"><span class="dom-lettre">🔎</span><div><h2>${r.length} thème${r.length > 1 ? 's' : ''} trouvé${r.length > 1 ? 's' : ''}</h2><small>pour « ${esc(q)} » · coche ceux à réviser</small></div>${r.length > 1 ? boite(ids(r), '<b>Tout cocher</b>', 'selpc-tout') : ''}</header>
+          <div class="selpc-ue cpc-anim">${r.length ? `<div class="selpc-grille">${r.map(s => boite([s.id], `<i>${s.icone}</i><span><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${esc(s.code)} · ${s.questions.length} questions</small></span>`, 'n4l')).join('')}</div>` : '<p class="rl-vide">Aucun thème ne correspond. Essaie un autre mot.</p>'}</div>`;
+        document.querySelectorAll('[data-mixte]').forEach(i => { i.indeterminate = true; }); });
       majBarre(); window.scrollTo(0, 0); const p2 = document.querySelector('.selpc-droite'); if (p2) p2.scrollTop = yp;
       return;
     }
@@ -505,7 +535,7 @@
             <div class="suivi-stat"><b>🔥 ${S.serie}</b><span>Jours d'affilée</span></div>
             <div class="suivi-stat"><b>${ok} / ${BADGES.length}</b><span>Badges obtenus</span></div>
           </div>
-          <div class="suivi-liens"><button class="btn second" data-a="onglet" data-o="suivi">📊 Voir mon suivi par UE</button><button class="lien prog-raz" data-a="raz">Effacer toute ma progression</button></div>
+          <div class="suivi-liens"><button class="btn second" data-a="onglet" data-o="suivi">📊 Voir mon suivi par UE</button><button class="btn second" type="button" onclick="window.verifierMaj && verifierMaj(this)">🔄 Mettre à jour</button><button class="lien prog-raz" data-a="raz">Effacer toute ma progression</button></div>
         </aside>
         <section class="selpc-droite prog-droite">
           <div class="suivi-bloc"><h2>🏅 Badges <small>${ok} sur ${BADGES.length} obtenus</small></h2>
@@ -557,11 +587,28 @@
     quitter: () => demander({ titre: 'Quitter la séance ?', texte: 'Tes points déjà gagnés sont gardés.', oui: 'Quitter', non: 'Continuer', ico: '🚪' }).then(ok => { if (ok && G) { clearTimeout(G.minuteur); if (themeRetour) service(themeRetour); else accueil(); } }),
     raz: () => demander({ titre: 'Effacer toute ta progression ?', texte: 'Points, étoiles, badges et dates de partiels seront supprimés. Impossible de revenir en arrière.', oui: 'Tout effacer', non: 'Garder ma progression', danger: true }).then(ok => { if (ok) { S = vide(); sauver(); accueil(); } })
   };
+  // Historique : le bouton « retour » du téléphone, du navigateur ou le geste de balayage ramène à la page d'avant dans l'appli
+  const PAGES = ['accueil', 'programme', 'onglet', 'service', 'fiche', 'schemas', 'schema', 'ouvertes', 'ouverte', 'partiel', 'badges', 'bord', 'cours', 'choisir', 'coursDom', 'domSel', 'ouvUE', 'jour'];
+  let enRetour = false, etatActuel = null, sortieVoulue = false;
+  const lancerAction = (a, el) => (ACTIONS[a] || ((window.JEU || {}).actions || {})[a] || (() => {}))(el);
+  try { history.replaceState({ ifsi: 1, a: 'accueil', ds: {} }, ''); } catch (e) { /* rien */ }
+  window.addEventListener('popstate', e => {
+    const st = e.state && e.state.ifsi ? e.state : { a: 'accueil', ds: {} };
+    const enCours = (G && (ecran === 'garde' || ecran === 'salle')) || (window.JEU && JEU.ecran === 'partiel');
+    const aller = () => { enRetour = true; try { lancerAction(st.a, { dataset: Object.assign({}, st.ds) }); } finally { enRetour = false; } etatActuel = st; };
+    if (enCours && !sortieVoulue) {
+      try { history.pushState(etatActuel || { ifsi: 1, a: 'accueil', ds: {} }, ''); } catch (err) { /* rien */ }
+      demander({ titre: 'Quitter maintenant ?', texte: 'Tes points déjà gagnés sont gardés.', oui: 'Quitter', non: 'Continuer', ico: '🚪' }).then(ok => { if (!ok) return; if (G) clearTimeout(G.minuteur); sortieVoulue = true; history.back(); });
+      return;
+    }
+    sortieVoulue = false; aller();
+  });
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-a]');
     if (!el || el.disabled) return;
     if (G && (ecran === 'garde' || ecran === 'salle') && (el.dataset.a === 'accueil' || el.dataset.a === 'badges')) return ACTIONS.quitter();
-    (ACTIONS[el.dataset.a] || ((window.JEU || {}).actions || {})[el.dataset.a] || (() => {}))(el);
+    lancerAction(el.dataset.a, el);
+    if (!enRetour && PAGES.includes(el.dataset.a)) { const st = { ifsi: 1, a: el.dataset.a, ds: Object.assign({}, el.dataset) }; etatActuel = st; try { history.pushState(st, ''); } catch (err) { /* rien */ } }
   });
   document.addEventListener('keydown', e => {
     if (ecran === 'salle' && R && !R.enQuestion) return toucheSalle(e);
@@ -847,7 +894,7 @@
     if (T3) dessiner3D(t); else dessiner(t);
     const v = R.dlg ? null : voisin();
     const aide = performance.now() < R.msgFin ? R.msg : v ? 'E ou Espace : ' + v.action : 'Flèches ou ZQSD pour te déplacer · E ou Espace pour interagir · tu peux aussi cliquer dans la salle';
-    if (aide !== R.aide) { R.aide = aide; document.getElementById('aide').textContent = aide; }
+    if (aide !== R.aide) { R.aide = aide; const ea = document.getElementById('aide'); ea.classList.remove('re'); void ea.offsetWidth; ea.classList.add('re'); ea.textContent = aide; }
     const etat = (R.mains ? '🧴 Mains propres' : '🖐️ Mains à désinfecter') + ' · 🛏️ ' + (R.nbP - restants()) + ' / ' + R.nbP;
     if (etat !== R.etat) { R.etat = etat; const el = document.getElementById('etat'); el.textContent = etat; el.classList.toggle('ok', R.mains); }
     requestAnimationFrame(boucle);
@@ -1257,7 +1304,7 @@
     T3.rendu.render(T3.scene, T3.cam);
     if (++F.img % 3 === 0) carteFPS(t);
     const v = R.cand, aide = performance.now() < R.msgFin ? R.msg : v ? 'E, Espace ou clic : ' + v.action : 'ZQSD ou flèches pour marcher · clique dans la scène puis bouge la souris pour regarder · E pour interagir';
-    if (aide !== R.aide) { R.aide = aide; document.getElementById('aide').textContent = performance.now() < R.msgFin ? R.msg : v ? '' : 'ZQSD ou flèches pour marcher · clic maintenu + glisser pour regarder · clic sur une personne pour lui parler · 1 à ' + R.nbP + ' pour aller à un patient'; const b = document.getElementById('agir'); b.hidden = !v; if (v) b.innerHTML = '<kbd>E</kbd> ' + esc(v.action.charAt(0).toUpperCase() + v.action.slice(1)); }
+    if (aide !== R.aide) { R.aide = aide; const ea = document.getElementById('aide'); ea.classList.remove('re'); void ea.offsetWidth; ea.classList.add('re'); ea.textContent = performance.now() < R.msgFin ? R.msg : v ? '' : (TOUCHE ? 'Gauche : marcher · droite : regarder · touche une personne pour lui parler' : 'ZQSD : marcher · glisser : regarder · clic : parler · 1 à ' + R.nbP + ' : patient'); const b = document.getElementById('agir'); b.hidden = !v; if (v) b.innerHTML = '<kbd>E</kbd> ' + esc(v.action.charAt(0).toUpperCase() + v.action.slice(1)); }
     const ps = patients(), urg = ps.find(p => p.urgent), suiv = ps.find(p => !p.fait), sig = ps.map(p => statut(p) + (p.vu ? 1 : 0)).join('') + (v ? v.nom : '');
     if (sig !== F.sig) { F.sig = sig;
       document.getElementById('liste').innerHTML = ps.map((p, i) => `<button class="pcarte ${p.urgent ? 'urgent' : p.fait ? 'fait' : ''} ${v === p ? 'ici' : ''}" data-a="aller" data-i="${i}"><kbd>${i + 1}</kbd><span><b>${esc(p.nom)}</b><small>Chambre ${i + 1}${p.vu && p.cas ? ' · ' + esc(p.cas.titre) : ''}</small></span><i>${statut(p)}</i></button>`).join('');
@@ -1337,7 +1384,7 @@
   }
 
   // Passerelle vers les modes ajoutés dans plus.js (cours, schémas, questions ouvertes, partiel blanc, séance du jour)
-  window.JEU = Object.assign(window.JEU || {}, { themeRetour: () => themeRetour, oublierTheme: () => { themeRetour = ''; }, demander, partie: () => G, TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
+  window.JEU = Object.assign(window.JEU || {}, { champRech, brancherRech, correspond, themeRetour: () => themeRetour, oublierTheme: () => { themeRetour = ''; }, demander, partie: () => G, TEL, setOnglet, majNav, nbErreurs, programme, SERVICES, DOM, DOMS, perim, choisis, choisir, groupes, app, esc, melange, pioche, jour, nb, etoiles, nbEtoiles, maitrise, majBarre, accueil, service, salle, lancer, toutes, preparer, sauver, bip, fete, niveau });
   Object.defineProperty(window.JEU, 'S', { get: () => S, configurable: true });
   Object.defineProperty(window.JEU, 'R', { get: () => R, configurable: true }); // état de la salle, utile pour les tests
   Object.defineProperty(window.JEU, 'ecran', { get: () => ecran, set: v => { ecran = v; G = null; R = null; }, configurable: true });

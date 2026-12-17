@@ -1560,3 +1560,52 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   .coche.selpc-tout { flex: 1 1 100%; justify-content: center; padding: 8px 14px; }
 }
 @media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) { .th-vue .pb-seg { flex: none; } .th-vue .pb-seg button { padding: 9px 6px; } }
+
+/* Visite 3D : objectif en bas au centre, aide courte qui s'efface toute seule */
+.salle.fps .hud-objectif { top: auto; bottom: 18px; }
+.salle.fps .aide { bottom: 70px !important; font-size: 13px !important; padding: 6px 14px !important; max-width: min(560px, calc(100% - 40px)) !important; white-space: nowrap !important; opacity: .95; }
+.salle.fps .aide.re { animation: aideFond 9s ease forwards; }
+@keyframes aideFond { 0%, 80% { opacity: .95; } 100% { opacity: 0; } }
+.salle.fps .agir { top: calc(50% + 40px); }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { .salle.fps .g-haut { max-width: min(760px, calc(100% - 260px)); } }
+@media (max-width: 720px) { .salle.fps .hud-objectif { bottom: 70px; } .salle.fps .aide { bottom: 112px !important; white-space: normal !important; } }
+
+/* Barre du bas allégée (téléphone et tablette) : 4 boutons, le nom seulement sur celui où l'on est */
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  #onglets { grid-template-columns: repeat(4, 1fr) !important; left: 50%; right: auto; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(420px, calc(100% - 24px)); padding: 6px; gap: 4px; border-radius: 22px; background: color-mix(in srgb, var(--carte) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--trait); box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .45); transition: transform .25s ease, opacity .25s ease; }
+  #onglets.cache { transform: translate(-50%, calc(100% + 24px)); opacity: 0; }
+  #onglets button { min-height: 44px; flex-direction: row; justify-content: center; gap: 6px; padding: 6px 4px; border-radius: 16px; }
+  #onglets .i { font-size: 20px; }
+  #onglets .t { display: none; font-size: 13px; }
+  #onglets button.on .t { display: inline; }
+  body.avec-onglets { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
+/* Barres de recherche en direct */
+.rl { position: relative; display: flex; align-items: center; }
+.rl-ico { position: absolute; left: 14px; font-size: 16px; pointer-events: none; opacity: .75; }
+.rl-in { width: 100%; font: inherit; font-size: 15.5px; padding: 12px 42px 12px 42px; border-radius: 14px; border: 2px solid var(--trait); background: var(--fond); color: var(--texte); transition: border-color .15s, box-shadow .15s; -webkit-appearance: none; appearance: none; }
+.rl-in::-webkit-search-cancel-button { display: none; }
+.rl-in:focus { outline: none; border-color: var(--marque); box-shadow: 0 0 0 4px color-mix(in srgb, var(--marque) 20%, transparent); }
+.rl-x { position: absolute; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--trait); color: var(--texte); font-size: 13px; }
+.rl-x[hidden] { display: none; }
+.rl-large .rl-in { font-size: 17px; padding-top: 14px; padding-bottom: 14px; background: var(--carte); }
+.rl-large { margin: 12px 0 6px; }
+.rl-compte { margin: 4px 0 12px; color: var(--doux); font-weight: 700; }
+.rl-vide { color: var(--doux); padding: 18px 4px; }
+.rl-plein { display: block; margin: 8px 0 12px; color: var(--marque); }
+.rl-tete .dom-lettre { background: var(--marque) !important; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { .ov-droite .rl-compte { margin-top: 0; } }
+
+/* Barre du haut verrouillée : toujours au même endroit, ne bouge jamais (même avec le rebond de l'iPhone) */
+:root { --hb: 52px; }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { :root { --hb: 58px; } }
+html, body { overscroll-behavior: none; }
+#barre { position: fixed !important; top: 0; left: 0; right: 0; z-index: 30; padding-top: env(safe-area-inset-top); }
+#barre .barre-in { height: var(--hb); padding-top: 0; padding-bottom: 0; }
+body { padding-top: calc(var(--hb) + env(safe-area-inset-top)); }
+body.accueil-plein { padding-top: calc(var(--hb) + env(safe-area-inset-top)); }
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body:has(.selpc) #app, body:has(.cpc) #app, body:has(.th-pc) #app, body:has(.fpc) #app, body:has(.ovpc) #app, body:has(.pbpc) #app, body:has(.suivi-pc) #app, body:has(.prog-pc) #app { height: calc(100vh - var(--hb)); }
+}
+.salle.fps { z-index: 40 !important; } /* la visite 3D passe devant la barre du haut, comme avant */

@@ -39,7 +39,7 @@
     return m[a.length][b.length];
   }
   const memeMot = (saisi, t) => { const v = norm(saisi); if (!v) return false; return [t.n].concat(t.alt || []).some(x => { const n = norm(x); return n === v || (n.length > 5 && distance(n, v) <= 1); }); };
-  let chrono = null, ouvUE = '';
+  let chrono = null, ouvUE = '', rechOuv = '', rechSch = '';
   const PCm = () => true; // même interface partout, adaptée en CSS
 
   // ---------- Maîtrise et planning ----------
@@ -91,6 +91,9 @@
   // L'accueil occupe tout l'écran, sans défiler : on le repère dès qu'il est affiché
   { const app = document.getElementById('app'); const maj = () => document.body.classList.toggle('accueil-plein', !!(app && app.querySelector(':scope > .cases')));
     if (app) new MutationObserver(maj).observe(app, { childList: true }); maj(); }
+  // Barre du bas : elle se cache quand on descend pour lire, et revient dès qu'on remonte
+  { let y0 = window.scrollY; window.addEventListener('scroll', () => { const y = window.scrollY, n = document.getElementById('onglets'); if (!n) return;
+      if (y > y0 + 8 && y > 80) n.classList.add('cache'); else if (y < y0 - 8 || y < 80) n.classList.remove('cache'); y0 = y; }, { passive: true }); }
   // Onglet S'entraîner : toutes les façons de réviser, au même endroit
   function entrainer() {
     J.oublierTheme && J.oublierTheme(); J.setOnglet('entrainer');
@@ -190,12 +193,22 @@
     const l = id ? duTheme(I.schemas, id) : I.schemas.filter(x => dansP(x.theme));
     if (PCm() && l.length) {
       const fait = l.filter(x => (E('sch')[x.id] || {}).best !== undefined).length;
-      return page(`<div class="liste-pc"><div class="liste-pc-tete"><div><h1>🧩 Schémas à compléter</h1><p class="sous">Trois façons de jouer : placer les étiquettes, écrire les noms, cliquer la bonne case.</p></div>
+      const carteS = x => { const b = (E('sch')[x.id] || {}).best, th = theme(x.theme) || {}, p = b === undefined ? null : Math.round(b * 100);
+        return `<button class="ov-carte" data-a="schema" data-id="${x.id}" style="--t:${th.couleur || 'var(--marque)'}"><span class="ov-type">🧩 ${x.trous.length} éléments</span><b>${esc(x.titre)}</b><small>${esc((th.nom || '').replace(' (Réussis ton IFSI)', ''))}</small>
+          <em class="${p === null ? '' : p >= 80 ? 'ok' : p >= 50 ? 'moyen' : 'ko'}">${p === null ? 'Pas encore fait' : 'Meilleur score : ' + p + ' %'}</em></button>`; };
+      page(`<div class="liste-pc"><div class="liste-pc-tete"><div><h1>🧩 Schémas à compléter</h1><p class="sous">Trois façons de jouer : placer les étiquettes, écrire les noms, cliquer la bonne case.</p></div>
         <div class="suivi-stat"><b>${fait} / ${l.length}</b><span>schémas déjà faits</span></div></div>
+        <div class="rl-boite rl-large">${J.champRech(rechSch, 'Chercher un schéma : cœur, rein, frise, cellule…')}</div><div class="liste-res">
         ${UES().map(code => { const t = l.filter(x => (theme(x.theme) || {}).code === code); if (!t.length) return '';
           return `<h3 class="ue-titre">${esc(code)} · ${esc((theme(t[0].theme) || {}).ue || '')}</h3><div class="ov-grille">${t.map(x => { const b = (E('sch')[x.id] || {}).best, th = theme(x.theme) || {}, p = b === undefined ? null : Math.round(b * 100);
             return `<button class="ov-carte" data-a="schema" data-id="${x.id}" style="--t:${th.couleur || 'var(--marque)'}"><span class="ov-type">🧩 ${x.trous.length} éléments</span><b>${esc(x.titre)}</b><small>${esc((th.nom || '').replace(' (Réussis ton IFSI)', ''))}</small>
-              <em class="${p === null ? '' : p >= 80 ? 'ok' : p >= 50 ? 'moyen' : 'ko'}">${p === null ? 'Pas encore fait' : 'Meilleur score : ' + p + ' %'}</em></button>`; }).join('')}</div>`; }).join('')}</div>`);
+              <em class="${p === null ? '' : p >= 80 ? 'ok' : p >= 50 ? 'moyen' : 'ko'}">${p === null ? 'Pas encore fait' : 'Meilleur score : ' + p + ' %'}</em></button>`; }).join('')}</div>`; }).join('')}</div></div>`);
+      const zr = document.querySelector('.liste-res'), origS = zr.innerHTML;
+      J.brancherRech(document.querySelector('.liste-pc .rl-boite'), q => { rechSch = q;
+        if (!q) { zr.innerHTML = origS; return; }
+        const r = l.filter(x => { const t = theme(x.theme) || {}; return J.correspond([x.titre, t.nom, t.code, x.trous.map(y => y.n).join(' ')].join(' '), q); });
+        zr.innerHTML = `<p class="rl-compte">${r.length} schéma${r.length > 1 ? 's' : ''} pour « ${esc(q)} »</p>${r.length ? `<div class="ov-grille cpc-anim">${r.map(carteS).join('')}</div>` : '<p class="rl-vide">Aucun schéma ne correspond. Essaie un autre mot.</p>'}`; });
+      return;
     }
     page(`${RETOUR}<h1>🧩 Schémas à compléter</h1><p class="sous">Trois façons de jouer : placer les étiquettes, écrire les noms, cliquer la bonne case.</p>
       ${!l.length ? '<p class="conseil">Pas encore de schéma pour ce thème.</p>' : UES().map(code => { const t = l.filter(x => (theme(x.theme) || {}).code === code); if (!t.length) return '';
@@ -267,9 +280,10 @@
         return `<button class="ov-carte" data-a="ouverte" data-id="${x.id}" style="--t:${t.couleur || 'var(--marque)'}"><span class="ov-type">${x.cas ? '🩺 Situation' : '✍️ Question'}</span>
           <b>${esc(x.q)}</b><small>${esc(t.code || '')} · ${esc((t.nom || '').replace(' (Réussis ton IFSI)', ''))}</small>
           <em class="${p === null ? '' : p >= 70 ? 'ok' : p >= 40 ? 'moyen' : 'ko'}">${p === null ? 'Pas encore faite' : 'Ton auto-évaluation : ' + p + ' %'}</em></button>`; };
-      return page(`<div class="selpc ovpc">
+      page(`<div class="selpc ovpc">
         <aside class="selpc-gauche">
           <h1>✍️ Questions ouvertes</h1>
+          <div class="rl-boite">${J.champRech(rechOuv, 'Chercher une question, un thème…')}</div>
           <ol class="ov-etapes"><li><span><b>Rédige</b> ta réponse comme au partiel.</span></li><li><span><b>Compare</b> avec la réponse attendue.</span></li><li><span><b>Coche</b> les éléments que tu avais.</span></li></ol>
           <div class="suivi-stats"><div class="suivi-stat"><b>${faites.length} / ${l.length}</b><span>Questions faites</span></div><div class="suivi-stat"><b>${m === null ? '—' : m + ' %'}</b><span>Moyenne</span></div></div>
           ${l.length ? `<div class="ov-series"><button class="btn" data-a="serie" data-n="3"${idA}>▶ Série de 3 questions</button><button class="btn second" data-a="serie" data-n="5"${idA}>Série de 5</button></div>` : ''}
@@ -279,6 +293,12 @@
         <section class="selpc-droite ov-droite">
           ${vis.length ? `<div class="ov-grille cpc-anim">${vis.map(carte).join('')}</div>` : '<p class="conseil" style="margin:24px">Pas encore de question ouverte pour ce thème.</p>'}
         </section></div>`);
+      const dr = document.querySelector('.ov-droite'), orig = dr.innerHTML;
+      J.brancherRech(document.querySelector('.ovpc .rl-boite'), q => { rechOuv = q;
+        if (!q) { dr.innerHTML = orig; return; }
+        const r = l.filter(x => { const t = theme(x.theme) || {}; return J.correspond([x.q, x.cas || '', t.nom, t.code, t.ue].join(' '), q); });
+        dr.innerHTML = `<p class="rl-compte">${r.length} question${r.length > 1 ? 's' : ''} pour « ${esc(q)} »${ouvUE ? ' (toutes les UE)' : ''}</p>${r.length ? `<div class="ov-grille cpc-anim">${r.map(carte).join('')}</div>` : '<p class="rl-vide">Aucune question ne correspond. Essaie un autre mot.</p>'}`; });
+      return;
     }
     page(`${RETOUR}<h1>✍️ Questions ouvertes</h1><p class="sous">Tu rédiges, puis tu compares avec la réponse attendue et tu coches toi-même les éléments que tu avais.</p>
       ${l.length ? `<div class="actions"><button class="btn" data-a="serie" data-id="${id || ''}">▶ Série de 3 questions</button></div>` : '<p class="conseil">Pas encore de question ouverte pour ce thème.</p>'}
