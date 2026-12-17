@@ -198,7 +198,7 @@
 
   // Accueil : seulement l'essentiel du jour
   function accueil() {
-    themeRetour = '';
+    themeRetour = ''; if (window.JEU) window.JEU.seance = null; // revenir à l'accueil arrête la séance en cours
     ecran = 'accueil'; G = null; R = null; onglet = 'accueil';
     app.innerHTML = (window.JEU && JEU.accueilResume ? JEU.accueilResume(S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋') : '');
     majBarre(); window.scrollTo(0, 0);
@@ -327,7 +327,8 @@
           <div class="th-chiffres"><div><b>${m} %</b><span>maîtrisé</span></div><div><b>${vues} / ${s.questions.length}</b><span>questions vues</span></div><div><b>${etoiles(nbEtoiles(S.best[s.id]))}</b><span>meilleure note</span></div></div></header>
         <div class="th-corps">
           <section class="th-gauche"><h2>Comment réviser ce thème</h2><p class="sous">Suis les étapes dans l'ordre, ou va directement à ce dont tu as besoin.</p>
-            <div class="th-etapes">${etapes.join('')}</div></section>
+            <div class="th-etapes">${etapes.join('')}</div>
+            <div class="th-vue"><span>🎮 Vue de la visite</span><div class="pb-seg">${[['dessus', 'Vue du dessus'], ['personne', 'Première personne']].map(v => `<button type="button" data-a="vueSet" data-v="${v[0]}" class="${(S.vue === 'dessus' ? 'dessus' : 'personne') === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div></div></section>
           <aside class="th-droite"><h2>📌 À retenir</h2><p class="th-src">${s.origine ? '📙 ' + esc(s.origine) : s.sources ? '📘 Tes cours : ' + s.sources.map(esc).join(' · ') : ''}</p>
             <ul class="th-memo">${s.fiche.map(f => `<li>${esc(f)}</li>`).join('')}</ul></aside>
         </div></div>`;
@@ -539,6 +540,7 @@
     conseil: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'tutrice')),
     vue: () => { S.vue = S.vue === 'dessus' ? 'personne' : 'dessus'; sauver(); sansFPS = false; JEU.actions.entrainer(); },
     domSel: el => { domActif = el.dataset.d; choisir(); },
+    vueSet: el => { S.vue = el.dataset.v; sauver(); sansFPS = false; if (ecran === 'service' && themeRetour) service(themeRetour); },
     coursDom: el => { coursDom = el.dataset.d; programme(); },
     nuit: () => lancer('nuit'),
     onglet: el => ({ accueil, cours: programme, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord() })[el.dataset.o](),

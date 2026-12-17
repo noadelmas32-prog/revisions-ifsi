@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
 <link rel="stylesheet" href="style.css">
 <style>
-  main { max-width: 900px; margin: auto; padding: 16px 16px 40px; }
+  main { max-width: 1300px; margin: auto; padding: 16px 16px 40px; }
   .connexion { max-width: 420px; margin: 12vh auto 0; display: grid; gap: 10px; }
   .connexion input { font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--trait); background: var(--carte); color: var(--texte); }
   .barres { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; align-items: end; height: 140px; margin: 10px 0 4px; }
@@ -25,6 +25,7 @@
   .rep { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
   .rep span:nth-child(even) { color: var(--doux); text-align: right; }
   h2 { margin: 26px 0 8px; font-size: 19px; }
+  @media (min-width: 900px) { .avis { grid-template-columns: 1fr 1fr; } .chiffres { grid-template-columns: repeat(5, 1fr); } .barres { height: 200px; } }
 </style>
 </head>
 <body>

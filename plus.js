@@ -19,7 +19,9 @@
       .replace('data-a="ouvertes">← Toutes les questions', `data-a="ouvertes" data-id="${t.id}">← Les questions du thème`);
     return `<div class="retours">${b}</div>` + html;
   };
-  const page = html => { clearInterval(chrono); J.ecran = 'plus'; J.app.innerHTML = avecRetourTheme(html); J.majBarre(); window.scrollTo(0, 0); };
+  const bandeauSeance = () => { const se = J.seance; if (!se || se.i < 0 || !se.etapes[se.i]) return ''; const nom = { qcm: 'QCM', schema: 'Schéma', ouvertes: 'Questions ouvertes' };
+    return `<div class="seance-band">📅 Séance du jour · <b>étape ${se.i + 1} / ${se.etapes.length}</b> : ${nom[se.etapes[se.i].t] || ''}<span>${se.etapes.map((e, k) => `<i class="${k < se.i ? 'fait' : k === se.i ? 'ici' : ''}"></i>`).join('')}</span></div>`; };
+  const page = html => { clearInterval(chrono); J.ecran = 'plus'; J.app.innerHTML = bandeauSeance() + avecRetourTheme(html); J.majBarre(); window.scrollTo(0, 0); };
   const RETOUR = '<button class="lien retour" data-a="accueil">🏠 Retour à l\'accueil</button>';
   const theme = id => J.SERVICES.find(s => s.id === id);
   const P = () => J.perim();
@@ -184,6 +186,15 @@
   let SC = null;
   function schemas(id) {
     const l = id ? duTheme(I.schemas, id) : I.schemas.filter(x => dansP(x.theme));
+    if (PCm() && l.length) {
+      const fait = l.filter(x => (E('sch')[x.id] || {}).best !== undefined).length;
+      return page(`<div class="liste-pc"><div class="liste-pc-tete"><div><h1>🧩 Schémas à compléter</h1><p class="sous">Trois façons de jouer : placer les étiquettes, écrire les noms, cliquer la bonne case.</p></div>
+        <div class="suivi-stat"><b>${fait} / ${l.length}</b><span>schémas déjà faits</span></div></div>
+        ${UES().map(code => { const t = l.filter(x => (theme(x.theme) || {}).code === code); if (!t.length) return '';
+          return `<h3 class="ue-titre">${esc(code)} · ${esc((theme(t[0].theme) || {}).ue || '')}</h3><div class="ov-grille">${t.map(x => { const b = (E('sch')[x.id] || {}).best, th = theme(x.theme) || {}, p = b === undefined ? null : Math.round(b * 100);
+            return `<button class="ov-carte" data-a="schema" data-id="${x.id}" style="--t:${th.couleur || 'var(--marque)'}"><span class="ov-type">🧩 ${x.trous.length} éléments</span><b>${esc(x.titre)}</b><small>${esc((th.nom || '').replace(' (Réussis ton IFSI)', ''))}</small>
+              <em class="${p === null ? '' : p >= 80 ? 'ok' : p >= 50 ? 'moyen' : 'ko'}">${p === null ? 'Pas encore fait' : 'Meilleur score : ' + p + ' %'}</em></button>`; }).join('')}</div>`; }).join('')}</div>`);
+    }
     page(`${RETOUR}<h1>🧩 Schémas à compléter</h1><p class="sous">Trois façons de jouer : placer les étiquettes, écrire les noms, cliquer la bonne case.</p>
       ${!l.length ? '<p class="conseil">Pas encore de schéma pour ce thème.</p>' : UES().map(code => { const t = l.filter(x => (theme(x.theme) || {}).code === code); if (!t.length) return '';
         return `<h3 class="ue-titre">${esc(code)}</h3><div class="liste">${t.map(x => { const b = (E('sch')[x.id] || {}).best; return `<button class="ligne" data-a="schema" data-id="${x.id}"><span class="ico">🧩</span>
@@ -192,11 +203,12 @@
   function schema(id, mode) {
     const sc = I.schemas.find(x => x.id === id); if (!sc) return schemas();
     if (!mode) {
-      return page(`<button class="lien retour" data-a="schemas">← Tous les schémas</button><h1>${esc(sc.titre)}</h1><p class="sources">Source : ${esc(sc.source || '')}</p>
-        <div class="actions"><button class="btn" data-a="schema" data-id="${id}" data-m="placer">🏷️ Placer les étiquettes</button>
-        <button class="btn second" data-a="schema" data-id="${id}" data-m="ecrire">⌨️ Écrire les noms</button>
-        <button class="btn second" data-a="schema" data-id="${id}" data-m="cliquer">👆 Cliquer la bonne case</button></div>
-        ${svgSchema(sc, { rempli: {}, tout: false })}<p class="conseil">Observe bien le schéma, puis choisis un mode. Les numéros remplacent les noms.</p>`);
+      return page(`<button class="lien retour" data-a="schemas">← Tous les schémas</button>
+        <div class="sc-pc"><div class="sc-gauche"><h1>${esc(sc.titre)}</h1><p class="sources">Source : ${esc(sc.source || '')}</p><div class="sc-zone">${svgSchema(sc, { rempli: {}, tout: false })}</div></div>
+        <div class="sc-outils"><h2 class="sc-ot">Choisis un mode</h2><p class="conseil">Observe bien le schéma : les numéros remplacent les noms.</p>
+        <div class="actions sc-modes"><button class="btn" data-a="schema" data-id="${id}" data-m="placer">🏷️ Placer les étiquettes<small>Glisse chaque nom sur sa case</small></button>
+        <button class="btn second" data-a="schema" data-id="${id}" data-m="ecrire">⌨️ Écrire les noms<small>Tape le nom de chaque numéro</small></button>
+        <button class="btn second" data-a="schema" data-id="${id}" data-m="cliquer">👆 Cliquer la bonne case<small>Trouve où se trouve chaque élément</small></button></div></div></div>`);
     }
     SC = { sc, mode, rempli: {}, erreurs: 0, faux: null, choix: null, ordre: J.melange(sc.trous.map((_, i) => i)), k: 0, fini: false };
     dessinerSchema();
@@ -208,8 +220,9 @@
     else if (mode === 'cliquer') outil = reste.length ? `<p class="demande">Où se trouve : <b>${esc(sc.trous[reste[0]].n)}</b> ?</p>` : '';
     else outil = `<p class="consigne">Écris le nom de chaque case numérotée, puis vérifie.</p><div class="saisies">${sc.trous.map((t, i) => `<label><span>${i + 1}</span><input data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join('')}</div>
         <div class="actions"><button class="btn" data-a="verifier">Vérifier</button></div>`;
-    page(`<button class="lien retour" data-a="schema" data-id="${sc.id}">← Changer de mode</button><h1>${esc(sc.titre)}</h1>
-      <div class="sc-zone">${svgSchema(sc, SC)}</div>${outil}<div id="sc-fin"></div>`);
+    page(`<button class="lien retour" data-a="schema" data-id="${sc.id}">← Changer de mode</button>
+      <div class="sc-pc"><div class="sc-gauche"><h1>${esc(sc.titre)}</h1><div class="sc-zone">${svgSchema(sc, SC)}</div></div>
+      <div class="sc-outils">${outil}<div id="sc-fin"></div></div></div>`);
     if (!reste.length && mode !== 'ecrire') finSchema();
   }
   function poser(i, cible) { // i = étiquette choisie, cible = case visée
@@ -276,10 +289,10 @@
     const o = I.ouvertes.find(x => x.id === id); if (!o) return ouvertes();
     const s = theme(o.theme) || {};
     page(`<button class="lien retour" data-a="ouvertes">← Toutes les questions</button>
-      <div class="carte ouverte"><div class="code">${esc(s.code || '')} · ${esc(s.nom || '')}${OU ? ' · question ' + (OU.i + 1) + ' / ' + OU.ids.length : ''}</div>
-        ${o.cas ? `<p class="situation">${o.cas}</p>` : ''}<h2>${esc(o.q)}</h2>
+      <div class="carte ouverte"><div class="ou-q"><div class="code">${esc(s.code || '')} · ${esc(s.nom || '')}${OU ? ' · question ' + (OU.i + 1) + ' / ' + OU.ids.length : ''}</div>
+        ${o.cas ? `<p class="situation">${o.cas}</p>` : ''}<h2>${esc(o.q)}</h2></div><div class="ou-rep">
         <textarea id="rep" rows="7" placeholder="Rédige ta réponse comme le jour du partiel…"></textarea>
-        <div class="actions"><button class="btn" data-a="corriger" data-id="${id}">Voir la réponse attendue</button></div><div id="corrige"></div></div>`);
+        <div class="actions"><button class="btn" data-a="corriger" data-id="${id}">Voir la réponse attendue</button></div><div id="corrige"></div></div></div>`);
     document.getElementById('rep').focus();
   }
   function corriger(id) {
