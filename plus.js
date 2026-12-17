@@ -57,11 +57,12 @@
   const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
   const caseG = (a, k, col, t, sub, badge, extra) => `<button class="case case-grande" data-a="${a}" ${extra || ''} style="--c:${col}">${badge ? `<em class="case-b">${badge}</em>` : ''}<span class="case-i">${ic(k)}</span><span class="case-t"><b>${t}</b><small>${sub}</small></span><span class="case-f">${ic('chev')}</span></button>`;
   const caseP = (a, k, col, t, sub, badge, extra) => `<button class="case" data-a="${a}" ${extra || ''} style="--c:${col}">${badge ? `<em class="case-b">${badge}</em>` : ''}<span class="case-i">${ic(k)}</span><b>${t}</b><small>${sub}</small></button>`;
-  J.accueilResume = () => {
+  J.accueilResume = (salut) => {
     const p = prochain(), top = aReviser()[0], fait = E('seance').d === J.jour(), err = J.nbErreurs(), sel = J.choisis().length;
     const info = p ? `⏳ <b>${esc(p[0])}</b> dans <b>${jours(p[1])} jour${jours(p[1]) > 1 ? 's' : ''}</b>` : (top ? `🎯 À revoir : <button class="lien" data-a="service" data-id="${top.s.id}">${esc(top.s.nom)}</button>` : '');
-    return `${sel ? `<button class="bandeau-sel" data-a="choisir">🎯 Ta sélection : <b>${sel} thème${sel > 1 ? 's' : ''}</b><span>Modifier</span></button>` : ''}
-      ${info ? `<p class="info-jour">${info}</p>` : ''}
+    return `<div class="tete-accueil"><div class="tete-salut"><h1 class="salut">${salut || 'Bienvenue 👋'}</h1><p class="salut-sous">Qu'est-ce qu'on révise aujourd'hui ?</p></div>
+      <div class="tete-infos">${sel ? `<button class="bandeau-sel" data-a="choisir">🎯 <span class="bs-t">Mes thèmes : <b>${sel} choisi${sel > 1 ? 's' : ''}</b></span><span class="bs-m">Modifier</span></button>` : ''}
+      ${info ? `<p class="info-jour">${info}</p>` : ''}</div></div>
       <div class="cases">
         ${caseG('jour', 'cal', '#0a93a6', 'Séance du jour', fait ? 'Faite aujourd\'hui · tu peux en refaire une' : '20 minutes : QCM, schéma, questions', fait ? '✔' : '')}
         <div class="cases-carres">

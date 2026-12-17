@@ -149,8 +149,10 @@
       <div class="niv"><small><b>Niv. ${n + 1} · ${esc(titre(n))}</b><span>${S.xp} / ${b} pts</span></small>
         <div class="jauge"><i style="width:${Math.round((S.xp - a) / (b - a) * 100)}%"></i></div></div>
       ${ecran !== 'accueil' ? '<button class="pastille pc-seul accueil-haut" data-a="accueil" title="Revenir aux cases de l\'accueil">🏠 <span>Accueil</span></button>' : ''}
-      <button class="pastille pc-seul" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Sélection</span></button>
+      <span class="pc-espace"></span>
+      <button class="pastille pc-seul" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Mes thèmes</span></button>
       <button class="pastille pc-seul" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
+      <button class="pastille pc-seul pc-niv" data-a="badges" title="${S.xp} / ${b} points · ${S.serie} jour(s) d'affilée">⭐ <span>Niv. ${n + 1}</span>${S.serie ? ' · 🔥 ' + S.serie : ''}</button>
       <span class="pastille" title="Jours de révision d'affilée">🔥 ${S.serie}</span>
       <button class="pastille" data-a="badges" title="Badges et progression">🏅</button>
       <button class="pastille" data-a="son" title="Son">${S.son ? '🔊' : '🔇'}</button>
@@ -179,7 +181,7 @@
   // Accueil : seulement l'essentiel du jour
   function accueil() {
     ecran = 'accueil'; G = null; R = null; onglet = 'accueil';
-    app.innerHTML = `<h1 class="salut">${S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋'}</h1><p class="salut-sous">Qu'est-ce qu'on révise aujourd'hui ?</p>` + (window.JEU && JEU.accueilResume ? JEU.accueilResume() : '');
+    app.innerHTML = (window.JEU && JEU.accueilResume ? JEU.accueilResume(S.gardes || Object.keys(S.q).length ? 'Bon retour 👋' : 'Bienvenue 👋') : '');
     majBarre(); window.scrollTo(0, 0);
   }
 
@@ -211,23 +213,26 @@
     const sel = S.sel || (S.sel = {}), ch = choisis(), I = window.IFSI || {};
     const nbQ = ch.reduce((n, s) => n + s.questions.length, 0), nbS = (I.schemas || []).filter(x => sel[x.theme]).length, nbO = (I.ouvertes || []).filter(x => sel[x.theme]).length;
     const ids = l => l.map(s => s.id);
-    const boite = (l, html, cls) => { const n = l.filter(i => sel[i]).length; return `<label class="case ${cls}"><input type="checkbox" data-sel="${l.join(',')}" ${n && n === l.length ? 'checked' : ''} ${n && n < l.length ? 'data-mixte="1"' : ''}><span>${html}</span></label>`; };
+    const boite = (l, html, cls) => { const n = l.filter(i => sel[i]).length; return `<label class="coche ${cls}"><input type="checkbox" data-sel="${l.join(',')}" ${n && n === l.length ? 'checked' : ''} ${n && n < l.length ? 'data-mixte="1"' : ''}><span>${html}</span></label>`; };
+    const nbT = l => l.filter(s => sel[s.id]).length;
     app.innerHTML = `<button class="lien retour" data-a="accueil">🏠 Retour à l'accueil</button>
-      <h1>🎯 Choisir ce que je révise</h1>
-      <p class="sous">Coche un domaine entier, une UE, un chapitre ou seulement quelques thèmes. Tout ce que tu lances ensuite porte uniquement sur ta sélection. Rien de coché = tout le programme.</p>
-      <div class="carte selbar"><div class="selinfo"><b>${ch.length ? ch.length + ' thème' + (ch.length > 1 ? 's' : '') + ' choisi' + (ch.length > 1 ? 's' : '') : 'Rien de coché : tout le programme'}</b>
-        <small>${ch.length ? `${nbQ} questions · ${nbS} schémas · ${nbO} questions ouvertes` : `${SERVICES.length} thèmes au total`}</small></div>
-        <div class="actions">
-          <button class="btn" data-a="jour">📅 Séance du jour</button><button class="btn second" data-a="nuit">⚡ Quiz rapide</button>
-          <button class="btn second" data-a="partiel">📝 Partiel blanc</button><button class="btn second" data-a="schemas">🧩 Schémas</button>
-          <button class="btn second" data-a="ouvertes">✍️ Questions ouvertes</button>${TEL ? '' : '<button class="btn second" data-a="surprise">🎲 Garde</button>'}
-          <button class="btn second" data-a="cours">📖 Fiches</button>${ch.length ? '<button class="btn second" data-a="viderSel">✖ Tout décocher</button>' : ''}</div></div>
-      <div class="arbre">${DOMS.map(d => { const l = SERVICES.filter(s => s.domaine === d), ues = [...new Set(l.map(s => s.code))];
-        return `<details class="carte" data-d="${d}" style="--c:${DOM[d].couleur}" ${ouverts.has(d) || (!ouverts.size && l.some(s => sel[s.id])) ? 'open' : ''}><summary>${boite(ids(l), `<b>Domaine ${d} · ${esc(DOM[d].nom)}</b><small>${ues.length} UE · ${l.length} thèmes</small>`, 'n1')}</summary>
-          ${ues.map(code => { const t = l.filter(s => s.code === code), gr = groupes(t);
-            return `<div class="n2">${boite(ids(t), `<b>${esc(code)}</b> ${esc(t[0].ue)}`, 'n2l')}
-              ${gr.map(x => `<div class="n3">${gr.length > 1 ? boite(ids(x.l), esc(x.t), 'n3l') : ''}<div class="n4">${x.l.map(s => boite([s.id], `${s.icone} ${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}<small>${s.questions.length} questions</small>`, 'n4l')).join('')}</div></div>`).join('')}</div>`; }).join('')}
-        </details>`; }).join('')}</div>`;
+      <div class="sel-page">
+        <aside class="sel-cote carte">
+          <h1>🎯 Mes thèmes</h1>
+          <p class="sous">Coche ce que tu veux réviser : un domaine entier, une UE ou quelques thèmes. Rien de coché = tout le programme.</p>
+          <div class="sel-compte"><b>${ch.length || 'Tout'}</b><span>${ch.length ? 'thème' + (ch.length > 1 ? 's' : '') + ' choisi' + (ch.length > 1 ? 's' : '') : 'le programme (' + SERVICES.length + ' thèmes)'}</span></div>
+          ${ch.length ? `<p class="sel-detail">${nbQ} questions · ${nbS} schémas · ${nbO} questions ouvertes</p>` : ''}
+          <div class="sel-btns"><button class="btn" data-a="jour">📅 Séance du jour</button><button class="btn second" data-a="nuit">⚡ Quiz rapide</button>
+          ${ch.length ? '<button class="btn second" data-a="viderSel">✖ Tout décocher</button>' : ''}</div>
+        </aside>
+        <div class="arbre">${DOMS.map(d => { const l = SERVICES.filter(s => s.domaine === d), ues = [...new Set(l.map(s => s.code))], n = nbT(l);
+          return `<details class="carte dom-sel" data-d="${d}" style="--c:${DOM[d].couleur}" ${ouverts.has(d) || (!ouverts.size && (n || d === DOMS[0])) ? 'open' : ''}><summary>
+            <span class="dom-lettre">${d}</span>${boite(ids(l), `<b>${esc(DOM[d].nom)}</b><small>Domaine ${d} · ${ues.length} UE · ${l.length} thèmes${n ? ' · <em>' + n + ' choisi' + (n > 1 ? 's' : '') + '</em>' : ''}</small>`, 'n1')}</summary>
+            ${ues.map(code => { const t = l.filter(s => s.code === code), gr = groupes(t), m = nbT(t);
+              return `<div class="n2">${boite(ids(t), `<b>${esc(code)}</b> · ${esc(t[0].ue)}${m ? ` <em>${m}/${t.length}</em>` : ''}`, 'n2l')}
+                ${gr.map(x => `<div class="n3">${gr.length > 1 ? boite(ids(x.l), esc(x.t), 'n3l') : ''}<div class="n4">${x.l.map(s => boite([s.id], `<i>${s.icone}</i><span><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${s.questions.length} questions</small></span>`, 'n4l')).join('')}</div></div>`).join('')}</div>`; }).join('')}
+          </details>`; }).join('')}</div>
+      </div>`;
     document.querySelectorAll('[data-mixte]').forEach(i => { i.indeterminate = true; });
     majBarre(); window.scrollTo(0, y);
   }
