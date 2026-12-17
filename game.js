@@ -307,6 +307,28 @@
     const s = SERVICES.find(x => x.id === id); if (!s) return accueil();
     ecran = 'service'; G = null; R = null;
     const vues = s.questions.filter((_, i) => S.q[s.id + '#' + i]).length;
+    if (PC()) {
+      coursDom = s.domaine;
+      const I = window.IFSI || {}, sc = (I.schemas || []).filter(x => x.theme === s.id).length, ou = (I.ouvertes || []).filter(x => x.theme === s.id).length;
+      const complet = !!(I.cours || {})[s.id], lu = (S.lu || {})[s.id], m = Math.round(maitrise(s) * 100), nq = s.questions.length >= 25 ? 15 : 8;
+      const etape = (n, a, ico, t, d, etat, extra) => `<button class="th-etape" data-a="${a}" data-id="${s.id}" ${extra || ''}><span class="th-num">${n}</span><span class="th-ico">${ico}</span><span class="th-et"><b>${t}</b><small>${d}</small></span>${etat ? `<em>${etat}</em>` : ''}<span class="th-go">→</span></button>`;
+      const etapes = [etape(1, 'fiche', '📖', 'Lire le cours', complet ? 'La fiche complète, rangée en parties, avec les pièges et l\'essentiel.' : 'La fiche mémo du thème.', lu ? '✔ Lue' : '')];
+      etapes.push(etape(2, 'garde', '⚡', 'Faire le quiz', nq + ' questions tirées parmi les ' + s.questions.length + ' de ce thème.', m ? m + ' % maîtrisé' : ''));
+      if (sc) etapes.push(etape(etapes.length + 1, 'schemas', '🧩', 'Compléter les schémas', sc + ' schéma' + (sc > 1 ? 's' : '') + ' à légender.', ''));
+      if (ou) etapes.push(etape(etapes.length + 1, 'ouvertes', '✍️', 'Questions ouvertes', ou + ' question' + (ou > 1 ? 's' : '') + ' rédigée' + (ou > 1 ? 's' : '') + ' comme au partiel.', ''));
+      etapes.push(etape(etapes.length + 1, 'salle', '🚶', 'Visite du service', 'Le cas pratique en 3D : tu soignes les patients du service.', etoiles(nbEtoiles(S.best[s.id]))));
+      app.innerHTML = `<div class="th-pc" style="--c:${s.couleur}">
+        <header class="th-tete"><button class="th-retour" data-a="programme">← Mes cours</button>
+          <span class="th-grosico">${s.icone}</span><div class="th-titre"><small>Domaine ${esc(s.domaine)} · ${esc(s.code)} ${esc(s.ue)}</small><h1>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</h1></div>
+          <div class="th-chiffres"><div><b>${m} %</b><span>maîtrisé</span></div><div><b>${vues} / ${s.questions.length}</b><span>questions vues</span></div><div><b>${etoiles(nbEtoiles(S.best[s.id]))}</b><span>meilleure note</span></div></div></header>
+        <div class="th-corps">
+          <section class="th-gauche"><h2>Comment réviser ce thème</h2><p class="sous">Suis les étapes dans l'ordre, ou va directement à ce dont tu as besoin.</p>
+            <div class="th-etapes">${etapes.join('')}</div></section>
+          <aside class="th-droite"><h2>📌 À retenir</h2><p class="th-src">${s.origine ? '📙 ' + esc(s.origine) : s.sources ? '📘 Tes cours : ' + s.sources.map(esc).join(' · ') : ''}</p>
+            <ul class="th-memo">${s.fiche.map(f => `<li>${esc(f)}</li>`).join('')}</ul></aside>
+        </div></div>`;
+      majBarre(); window.scrollTo(0, 0); return;
+    }
     app.innerHTML = `<button class="lien retour" data-a="programme">← Mes cours</button>
       <div class="carte tete" style="--c:${s.couleur}"><span class="ico">${s.icone}</span>
         <div><div class="code">Domaine ${esc(s.domaine)} · ${esc(s.code)} ${esc(s.ue)}</div><h1>${esc(s.nom)}</h1><div class="lieu">📍 ${esc(s.lieu)}</div></div></div>
