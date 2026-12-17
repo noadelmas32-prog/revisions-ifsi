@@ -1748,3 +1748,30 @@ body.accueil-plein { padding-top: calc(var(--hb) + env(safe-area-inset-top)); }
   .cpc .cpc-carte:hover { transform: none; }
 }
 @media (min-width: 700px) and (pointer: coarse), (min-width: 700px) and (max-width: 899px) { .cpc .cpc-grille { grid-template-columns: 1fr 1fr; } }
+
+/* Mes cours en grandes cases (téléphone et tablette) */
+.ct { display: flex; flex-direction: column; gap: 10px; }
+.ct .rl-in { background: var(--carte); }
+.ct .cpc-filtres { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--carte); }
+.ct .cpc-filtres button { flex: 1; padding: 8px 4px; border-radius: 9px; font-size: 13.5px; font-weight: 700; color: var(--doux); }
+.ct .cpc-filtres button.on { background: var(--marque); color: #fff; }
+.ct-tete h1 { display: flex; align-items: center; gap: 8px; }
+.ct-pastille { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 9px; background: var(--c); color: #fff; font-size: 14px; font-weight: 900; flex: none; }
+.ct-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 6px; }
+.ct-case { min-height: 132px; }
+.ct-case b { font-size: 15.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-case small { margin-top: 2px; }
+.ct-lettre { font-size: 22px; font-weight: 900; color: #fff; }
+.ct-lettre.ct-ue { font-size: 15px; width: auto; min-width: 42px; padding: 0 8px; }
+.ct-theme .case-i { font-size: 22px; }
+.ct-barre { display: block; width: 100%; height: 5px; margin-top: 8px; border-radius: 99px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+.ct-barre i { display: block; height: 100%; background: #fff; border-radius: 99px; }
+.ct-viser { grid-column: 1 / -1; padding: 13px; border-radius: 14px; border: 2px dashed var(--trait); font-weight: 800; color: var(--texte); }
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body:has(.ct) { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0 !important; }
+  body:has(.ct) #app { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 12px 14px calc(78px + env(safe-area-inset-bottom)) !important; }
+  .ct { flex: 1; min-height: 0; }
+  .ct-zone { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; }
+  .ct-zone::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 700px) and (pointer: coarse), (min-width: 700px) and (max-width: 899px) { .ct-grille { grid-template-columns: repeat(3, 1fr); } .ct-case { min-height: 150px; } }

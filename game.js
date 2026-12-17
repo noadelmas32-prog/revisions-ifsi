@@ -215,7 +215,8 @@
   // ---------- Barre d'onglets en bas : une page par usage, pour ne pas tout mettre au même endroit ----------
   const ONGLETS = [['accueil', '🏠', 'Accueil'], ['badges', '', 'Moi']]; // le reste est dans les cases de l'accueil et la page Moi
   let onglet = 'accueil';
-  let domActif = '', coursDom = '', rechCours = '', rechThemes = '';
+  let domActif = '', coursDom = '', coursUE = '', coursCh = '', rechCours = '', rechThemes = '';
+  const MOB = () => !(window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches);
   let themeRetour = ''; // thème d'où l'on vient : les « retour » y ramènent
   const TOUCHE = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   const PC = () => true; // même interface partout (ordinateur, tablette, téléphone) ; la mise en page s'adapte en CSS
@@ -235,11 +236,53 @@
     majBarre(); window.scrollTo(0, 0);
   }
 
+  // Téléphone et tablette : Mes cours en grandes cases, niveau par niveau (domaines → UE → thèmes)
+  function coursTuiles(V, F) {
+    const m = l => Math.round(l.reduce((n, s) => n + maitrise(s), 0) / Math.max(1, l.length) * 100);
+    const barre = p => `<span class="ct-barre"><i style="width:${p}%"></i></span>`;
+    let titre = '📚 Mes cours', chip = V.length + ' thèmes', corps = '', haut = '';
+    if (coursDom && !V.some(s => s.domaine === coursDom)) { coursDom = ''; coursUE = ''; }
+    if (!coursDom) {
+      haut = `<div class="rl-boite">${champRech(rechCours, 'Chercher un thème, une UE, un mot…')}</div>
+        <div class="cpc-filtres">${[['tout', 'Tout'], ['ifsi', 'Cours IFSI'], ['rti', 'Réussis ton IFSI']].map(c => `<button class="${F === c[0] ? 'on' : ''}" data-a="filtre" data-f="${c[0]}">${c[1]}</button>`).join('')}</div>`;
+      corps = DOMS.filter(d => V.some(s => s.domaine === d)).map(d => { const l = V.filter(s => s.domaine === d), ues = new Set(l.map(s => s.code)).size;
+        return `<button class="case ct-case" data-a="coursDom" data-d="${d}" style="--c:${DOM[d].couleur}"><span class="case-i ct-lettre">${d}</span><b>${esc(DOM[d].nom)}</b><small>${ues} UE · ${l.length} thèmes</small>${barre(m(l))}</button>`; }).join('');
+    } else if (!coursUE) {
+      const l = V.filter(s => s.domaine === coursDom), ues = [...new Set(l.map(s => s.code))];
+      titre = `<span class="ct-pastille" style="--c:${DOM[coursDom].couleur}">${coursDom}</span> ${esc(DOM[coursDom].nom)}`; chip = ues.length + ' UE';
+      corps = ues.map(code => { const t = l.filter(s => s.code === code);
+        return `<button class="case ct-case" data-a="coursUE" data-d="${coursDom}" data-u="${esc(code)}" style="--c:${DOM[coursDom].couleur}"><span class="case-i ct-lettre ct-ue">${esc(code.replace(/^UE\s*/, ''))}</span><b>${esc(t[0].ue)}</b><small>${t.length} thème${t.length > 1 ? 's' : ''}</small>${barre(m(t))}</button>`; }).join('');
+    } else if (!coursCh && groupes(V.filter(s => s.domaine === coursDom && s.code === coursUE)).length > 1) {
+      const t = V.filter(s => s.domaine === coursDom && s.code === coursUE), gr = groupes(t);
+      titre = `<span class="ct-pastille" style="--c:${DOM[coursDom].couleur}">${esc(coursUE.replace(/^UE\s*/, ''))}</span> ${esc(t[0].ue)}`; chip = gr.length + ' chapitres';
+      corps = gr.map(g => { const nom = g.t.replace(/^📘 Mes cours · |^📙 Réussis ton IFSI · /, ''), rti = g.k.startsWith('rti');
+        return `<button class="case ct-case" data-a="coursCh" data-d="${coursDom}" data-u="${esc(coursUE)}" data-c="${esc(g.k)}" style="--c:${rti ? '#b8860b' : DOM[coursDom].couleur}"><span class="case-i">${rti ? '📙' : '📘'}</span><b>${esc(nom)}</b><small>${rti ? 'Réussis ton IFSI · ' : ''}${g.l.length} thème${g.l.length > 1 ? 's' : ''}</small>${barre(m(g.l))}</button>`; }).join('')
+        + `<button class="ct-viser" data-a="viser" data-ids="${t.map(s => s.id).join(',')}">🎯 Réviser toute cette UE</button>`;
+    } else {
+      let t = V.filter(s => s.domaine === coursDom && s.code === coursUE);
+      const gch = coursCh ? groupes(t).find(g => g.k === coursCh) : null; if (gch) t = gch.l;
+      titre = `<span class="ct-pastille" style="--c:${DOM[coursDom].couleur}">${esc(coursUE.replace(/^UE\s*/, ''))}</span> ${esc(gch ? gch.t.replace(/^📘 Mes cours · |^📙 Réussis ton IFSI · /, '') : (t[0] || {}).ue || coursUE)}`; chip = t.length + ' thème' + (t.length > 1 ? 's' : '');
+      corps = t.map(s => `<button class="case ct-case ct-theme" data-a="service" data-id="${s.id}" style="--c:${s.couleur}"><span class="case-i">${s.icone}</span><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${s.questions.length} questions${(S.lu || {})[s.id] ? ' · lu' : ''}</small>${barre(Math.round(maitrise(s) * 100))}</button>`).join('')
+        + `<button class="ct-viser" data-a="viser" data-ids="${t.map(s => s.id).join(',')}">🎯 Réviser ${gch ? 'ce chapitre' : 'toute cette UE'}</button>`;
+    }
+    app.innerHTML = `<div class="ct"><div class="tete-mob ct-tete"><button class="tm-retour" data-a="coursHaut" aria-label="Revenir en arrière">←</button><h1>${titre}</h1><span class="tm-chip">${chip}</span></div>
+      ${haut}<div class="ct-zone"><div class="ct-grille cpc-anim">${corps}</div></div></div>`;
+    if (!coursDom) {
+      const zone = document.querySelector('.ct-zone'), origine = zone.innerHTML;
+      brancherRech(document.querySelector('.ct .rl-boite'), q => { rechCours = q;
+        if (!q) { zone.innerHTML = origine; return; }
+        const r = V.filter(s => correspond(texteTheme(s), q));
+        zone.innerHTML = `<p class="rl-compte">${r.length} thème${r.length > 1 ? 's' : ''} pour « ${esc(q)} »</p><div class="ct-grille cpc-anim">${r.map(s => `<button class="case ct-case ct-theme" data-a="service" data-id="${s.id}" style="--c:${s.couleur}"><span class="case-i">${s.icone}</span><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${esc(s.code)}</small></button>`).join('') || '<p class="rl-vide">Aucun thème ne correspond. Essaie un autre mot.</p>'}</div>`; });
+    }
+    majBarre(); window.scrollTo(0, 0);
+  }
+
   // Mes cours : tout le programme, rangé par domaine, UE et chapitre
   function programme() {
     themeRetour = '';
     ecran = 'cours'; G = null; R = null; onglet = 'cours';
     const V = visibles(), F = S.filtre || 'tout', ferme = S.ferme || {};
+    if (MOB()) return coursTuiles(V, F);
     if (PC()) {
       const doms = DOMS.filter(d => V.some(s => s.domaine === d));
       if (!doms.includes(coursDom)) coursDom = doms[0] || '';
@@ -370,7 +413,7 @@
       if (ou) etapes.push(etape(etapes.length + 1, 'ouvertes', '✍️', 'Questions ouvertes', ou + ' question' + (ou > 1 ? 's' : '') + ' rédigée' + (ou > 1 ? 's' : '') + ' comme au partiel.', ''));
       if (!TEL) etapes.push(etape(etapes.length + 1, 'salle', '🚶', 'Visite du service', 'Le cas pratique en 3D : tu soignes les patients du service.', etoiles(nbEtoiles(S.best[s.id]))));
       app.innerHTML = `<div class="th-pc" style="--c:${s.couleur}">
-        <header class="th-tete"><button class="th-retour" data-a="programme">← Mes cours</button>
+        <header class="th-tete"><button class="th-retour" data-a="retourCours">← Mes cours</button>
           <span class="th-grosico">${s.icone}</span><div class="th-titre"><small>Domaine ${esc(s.domaine)} · ${esc(s.code)} ${esc(s.ue)}</small><h1>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</h1></div>
           <div class="th-chiffres"><div><b>${m} %</b><span>maîtrisé</span></div><div><b>${vues} / ${s.questions.length}</b><span>questions vues</span></div><div><b>${etoiles(nbEtoiles(S.best[s.id]))}</b><span>meilleure note</span></div></div></header>
         <div class="th-corps">
@@ -593,10 +636,14 @@
     retourPrec: () => { if (history.state && history.state.ifsi && history.length > 1 && etatActuel) history.back(); else badges(); },
     sansPhoto: () => { delete prof().photo; sauver(); badges(); },
     vueSet: el => { S.vue = el.dataset.v; sauver(); sansFPS = false; if (ecran === 'service' && themeRetour) service(themeRetour); },
-    coursDom: el => { coursDom = el.dataset.d; programme(); },
+    coursDom: el => { coursDom = el.dataset.d; coursUE = ''; coursCh = ''; programme(); },
+    coursUE: el => { coursDom = el.dataset.d; coursUE = el.dataset.u; coursCh = ''; programme(); },
+    coursCh: el => { coursDom = el.dataset.d; coursUE = el.dataset.u; coursCh = el.dataset.c; programme(); },
+    coursHaut: () => { if (etatActuel && history.state && history.state.ifsi) return history.back(); if (coursCh) coursCh = ''; else if (coursUE) coursUE = ''; else if (coursDom) coursDom = ''; else return accueil(); programme(); },
+    retourCours: () => { if (MOB() && etatActuel && history.state && history.state.ifsi) return history.back(); programme(); },
     nuit: () => lancer('nuit'),
-    onglet: el => ({ accueil, cours: programme, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord(), badges })[el.dataset.o](),
-    programme: () => programme(),
+    onglet: el => ({ accueil, cours: () => { if (MOB()) { coursDom = ''; coursUE = ''; coursCh = ''; } programme(); }, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord(), badges })[el.dataset.o](),
+    programme: () => { if (MOB()) { coursDom = ''; coursUE = ''; coursCh = ''; } programme(); },
     choisir: () => choisir(),
     viser: el => { S.sel = {}; el.dataset.ids.split(',').forEach(i => { S.sel[i] = true; }); sauver(); window.scrollTo(0, 0); ecran = ''; choisir(); },
     viderSel: () => { S.sel = {}; sauver(); choisir(); },
@@ -610,7 +657,7 @@
     raz: () => demander({ titre: 'Effacer toute ta progression ?', texte: 'Points, étoiles, badges et dates de partiels seront supprimés. Impossible de revenir en arrière.', oui: 'Tout effacer', non: 'Garder ma progression', danger: true }).then(ok => { if (ok) { S = vide(); sauver(); accueil(); } })
   };
   // Historique : le bouton « retour » du téléphone, du navigateur ou le geste de balayage ramène à la page d'avant dans l'appli
-  const PAGES = ['accueil', 'programme', 'onglet', 'service', 'fiche', 'schemas', 'schema', 'ouvertes', 'ouverte', 'partiel', 'badges', 'bord', 'cours', 'choisir', 'coursDom', 'domSel', 'ouvUE', 'jour'];
+  const PAGES = ['accueil', 'programme', 'onglet', 'service', 'fiche', 'schemas', 'schema', 'ouvertes', 'ouverte', 'partiel', 'badges', 'bord', 'cours', 'choisir', 'coursDom', 'coursUE', 'coursCh', 'domSel', 'ouvUE', 'jour'];
   let enRetour = false, etatActuel = null, sortieVoulue = false;
   const lancerAction = (a, el) => (ACTIONS[a] || ((window.JEU || {}).actions || {})[a] || (() => {}))(el);
   try { history.replaceState({ ifsi: 1, a: 'accueil', ds: {} }, ''); } catch (e) { /* rien */ }
