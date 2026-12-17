@@ -37,7 +37,8 @@
     return m[a.length][b.length];
   }
   const memeMot = (saisi, t) => { const v = norm(saisi); if (!v) return false; return [t.n].concat(t.alt || []).some(x => { const n = norm(x); return n === v || (n.length > 5 && distance(n, v) <= 1); }); };
-  let chrono = null;
+  let chrono = null, ouvUE = '';
+  const PCm = () => !J.TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
 
   // ---------- Maîtrise et planning ----------
   const mQcm = s => J.maitrise(s);
@@ -241,6 +242,29 @@
   let OU = null;
   function ouvertes(id) {
     const l = id ? duTheme(I.ouvertes, id) : I.ouvertes.filter(x => dansP(x.theme));
+    if (PCm()) {
+      const codes = UES().filter(c => l.some(x => (theme(x.theme) || {}).code === c));
+      if (ouvUE && !codes.includes(ouvUE)) ouvUE = '';
+      const vis = ouvUE ? l.filter(x => (theme(x.theme) || {}).code === ouvUE) : l;
+      const faites = l.filter(x => E('ouv')[x.id]), m = faites.length ? Math.round(moy(faites.map(x => E('ouv')[x.id].p)) * 100) : null;
+      const idA = id ? ` data-id="${id}"` : '';
+      const carte = x => { const st = E('ouv')[x.id], t = theme(x.theme) || {}, p = st ? Math.round(st.p * 100) : null;
+        return `<button class="ov-carte" data-a="ouverte" data-id="${x.id}" style="--t:${t.couleur || 'var(--marque)'}"><span class="ov-type">${x.cas ? '🩺 Situation' : '✍️ Question'}</span>
+          <b>${esc(x.q)}</b><small>${esc(t.code || '')} · ${esc((t.nom || '').replace(' (Réussis ton IFSI)', ''))}</small>
+          <em class="${p === null ? '' : p >= 70 ? 'ok' : p >= 40 ? 'moyen' : 'ko'}">${p === null ? 'Pas encore faite' : 'Ton auto-évaluation : ' + p + ' %'}</em></button>`; };
+      return page(`<div class="selpc ovpc">
+        <aside class="selpc-gauche">
+          <h1>✍️ Questions ouvertes</h1>
+          <ol class="ov-etapes"><li><span><b>Rédige</b> ta réponse comme au partiel.</span></li><li><span><b>Compare</b> avec la réponse attendue.</span></li><li><span><b>Coche</b> les éléments que tu avais.</span></li></ol>
+          <div class="suivi-stats"><div class="suivi-stat"><b>${faites.length} / ${l.length}</b><span>Questions faites</span></div><div class="suivi-stat"><b>${m === null ? '—' : m + ' %'}</b><span>Moyenne</span></div></div>
+          ${l.length ? `<div class="ov-series"><button class="btn" data-a="serie" data-n="3"${idA}>▶ Série de 3 questions</button><button class="btn second" data-a="serie" data-n="5"${idA}>Série de 5</button></div>` : ''}
+          ${codes.length > 1 ? `<p class="fpc-somt">Par UE</p><nav class="selpc-doms ov-ues"><button class="selpc-dom ${ouvUE ? '' : 'on'}" data-a="ouvUE" data-ue=""${idA}><span class="selpc-dt"><b>Toutes les UE</b></span><em class="cpc-pct">${l.length}</em></button>
+            ${codes.map(c => { const n = l.filter(x => (theme(x.theme) || {}).code === c).length; return `<button class="selpc-dom ${ouvUE === c ? 'on' : ''}" data-a="ouvUE" data-ue="${esc(c)}"${idA}><span class="selpc-dt"><b>${esc(c)}</b></span><em class="cpc-pct">${n}</em></button>`; }).join('')}</nav>` : ''}
+        </aside>
+        <section class="selpc-droite ov-droite">
+          ${vis.length ? `<div class="ov-grille cpc-anim">${vis.map(carte).join('')}</div>` : '<p class="conseil" style="margin:24px">Pas encore de question ouverte pour ce thème.</p>'}
+        </section></div>`);
+    }
     page(`${RETOUR}<h1>✍️ Questions ouvertes</h1><p class="sous">Tu rédiges, puis tu compares avec la réponse attendue et tu coches toi-même les éléments que tu avais.</p>
       ${l.length ? `<div class="actions"><button class="btn" data-a="serie" data-id="${id || ''}">▶ Série de 3 questions</button></div>` : '<p class="conseil">Pas encore de question ouverte pour ce thème.</p>'}
       ${UES().map(code => { const t = l.filter(x => (theme(x.theme) || {}).code === code); if (!t.length) return '';
@@ -280,6 +304,29 @@
   function partiel() {
     PB = null;
     const h = E('partiels');
+    if (PCm()) {
+      const seg = (nom, vals, def, aff) => `<div class="pb-seg" data-pour="${nom}">${vals.map(v => `<button type="button" data-v="${v}" class="${v === def ? 'on' : ''}">${aff(v)}</button>`).join('')}</div><input type="hidden" id="${nom}" value="${def}">`;
+      const der = h.slice(-10), moyN = der.length ? (der.reduce((n, x) => n + x.note, 0) / der.length).toFixed(1).replace('.', ',') : null;
+      page(`<div class="selpc pbpc">
+        <aside class="selpc-gauche">
+          <h1>📝 Partiel blanc</h1>
+          <p class="sous" style="margin:0">Comme le jour J : pas de correction pendant l'épreuve, note sur 20 et corrigé détaillé à la fin.</p>
+          <label class="pb-lab">UE<select id="pb-ue"><option value="">${J.choisis().length ? 'Toute ma sélection' : 'Toutes les UE'}</option>${UES().map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+          <div class="pb-lab">Nombre de questions${seg('pb-n', [10, 20, 30, 40], 20, v => v)}</div>
+          <div class="pb-lab">Durée${seg('pb-d', [10, 20, 30, 45], 20, v => v + ' min')}</div>
+          <button class="btn pb-go" data-a="pbgo">▶ Commencer l'épreuve</button>
+        </aside>
+        <section class="selpc-droite pb-droite">
+          <div class="suivi-bloc"><h2>📈 Tes derniers partiels blancs</h2>
+          ${der.length ? `<div class="pb-moy"><b>${moyN} / 20</b><span>moyenne des ${der.length} dernier${der.length > 1 ? 's' : ''}</span></div>
+            <div class="pb-graph">${der.map(x => `<div class="pb-col"><span class="pb-n">${x.note}</span><i style="height:${Math.max(4, x.note / 20 * 100)}%" class="${x.note >= 10 ? 'ok' : 'ko'}"></i><small>${x.d.split('-').reverse().slice(0, 2).join('/')}</small></div>`).join('')}</div>
+            <div class="tabwrap"><table><thead><tr><th>Date</th><th>UE</th><th>Note</th></tr></thead><tbody>${der.slice().reverse().map(x => `<tr><td>${x.d.split('-').reverse().join('/')}</td><td>${esc(x.ue || 'Toutes')}</td><td><b>${x.note} / 20</b></td></tr>`).join('')}</tbody></table></div>`
+          : `<div class="pb-vide"><div class="gros">📝</div><b>Pas encore de partiel blanc</b><p>Lance ton premier à gauche : ta note et ta progression s'afficheront ici.</p>
+            <ul><li>⏱️ Le chrono tourne : quand il est fini, la copie est rendue.</li><li>🙈 Aucune correction pendant l'épreuve.</li><li>📋 À la fin : note sur 20 et corrigé de chaque question.</li></ul></div>`}</div>
+        </section></div>`);
+      document.querySelectorAll('.pb-seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); document.getElementById(g.dataset.pour).value = b.dataset.v; }));
+      return;
+    }
     page(`${RETOUR}<h1>📝 Partiel blanc</h1><p class="sous">Comme le jour J : pas de correction pendant l'épreuve, note sur 20 et corrigé détaillé à la fin.</p>
       <div class="carte reglages"><label>UE<select id="pb-ue"><option value="">${J.choisis().length ? 'Toute ma sélection' : 'Toutes les UE'}</option>${UES().map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
         <label>Nombre de questions<select id="pb-n"><option>10</option><option selected>20</option><option>30</option><option>40</option></select></label>
@@ -415,8 +462,9 @@
     etiq: el => { SC.choix = +el.dataset.i; SC.faux = null; dessinerSchema(); },
     trou: el => { if (!SC || SC.fini) return; const c = +el.dataset.i; if (SC.mode === 'placer') { if (SC.choix !== null) poser(SC.choix, c); } else if (SC.mode === 'cliquer') { const r = SC.ordre.filter(i => !SC.rempli[i]); if (r.length) { if (norm(SC.sc.trous[r[0]].n) === norm(SC.sc.trous[c].n) && !SC.rempli[c]) { SC.rempli[c] = true; SC.faux = null; J.bip(true); } else { SC.erreurs++; SC.faux = c; J.bip(false); } dessinerSchema(); } } },
     verifier: verifierSchema,
+    ouvUE: el => { ouvUE = el.dataset.ue; ouvertes(el.dataset.id || undefined); },
     ouvertes: el => { OU = null; ouvertes(el.dataset.id); }, ouverte: el => { OU = null; ouverte(el.dataset.id); },
-    serie: el => { const ids = choisirOuvertes(3, el.dataset.id); if (ids.length) { OU = { ids, i: 0 }; ouverte(ids[0]); } },
+    serie: el => { const ids = choisirOuvertes(+el.dataset.n || 3, el.dataset.id); if (ids.length) { OU = { ids, i: 0 }; ouverte(ids[0]); } },
     ouvsuiv: () => { OU.i++; ouverte(OU.ids[OU.i]); }, corriger: el => corriger(el.dataset.id), noter: el => noter(el.dataset.id),
     partiel, pbgo: pbGo, pbfin: () => { if (!PB) return; pbGarder(); const vides = PB.qs.length - Object.keys(PB.rep).length; if (!vides) return pbFin(); J.demander({ titre: 'Rendre ta copie ?', texte: 'Il reste ' + vides + ' question' + (vides > 1 ? 's' : '') + ' sans réponse.', oui: 'Rendre ma copie', non: 'Continuer le partiel', ico: '📝' }).then(ok => { if (ok) pbFin(); }); },
     pbva: el => { pbGarder(); PB.i = Math.max(0, Math.min(PB.qs.length - 1, +el.dataset.k)); pbQuestion(); },
