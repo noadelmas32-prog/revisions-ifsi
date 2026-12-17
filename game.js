@@ -183,11 +183,11 @@
     </button>`;
   }
   // ---------- Barre d'onglets en bas : une page par usage, pour ne pas tout mettre au même endroit ----------
-  const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Mes cours'], ['entrainer', '⚡', 'S\'entraîner'], ['choisir', '🎯', 'Sélection'], ['suivi', '📊', 'Suivi']];
+  const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Mes cours'], ['choisir', '🎯', 'Mes thèmes'], ['suivi', '📊', 'Suivi'], ['badges', '⭐', 'Progrès']];
   let onglet = 'accueil';
   let domActif = '', coursDom = '';
   let themeRetour = ''; // thème d'où l'on vient : les « retour » y ramènent
-  const PC = () => !TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
+  const PC = () => true; // même interface partout (ordinateur, tablette, téléphone) ; la mise en page s'adapte en CSS
   function majNav() {
     const n = document.getElementById('onglets'); if (!n) return;
     const cache = ['garde', 'salle', 'partiel'].includes(ecran);
@@ -320,7 +320,7 @@
       etapes.push(etape(2, 'garde', '⚡', 'Faire le quiz', nq + ' questions tirées parmi les ' + s.questions.length + ' de ce thème.', m ? m + ' % maîtrisé' : ''));
       if (sc) etapes.push(etape(etapes.length + 1, 'schemas', '🧩', 'Compléter les schémas', sc + ' schéma' + (sc > 1 ? 's' : '') + ' à légender.', ''));
       if (ou) etapes.push(etape(etapes.length + 1, 'ouvertes', '✍️', 'Questions ouvertes', ou + ' question' + (ou > 1 ? 's' : '') + ' rédigée' + (ou > 1 ? 's' : '') + ' comme au partiel.', ''));
-      etapes.push(etape(etapes.length + 1, 'salle', '🚶', 'Visite du service', 'Le cas pratique en 3D : tu soignes les patients du service.', etoiles(nbEtoiles(S.best[s.id]))));
+      if (!TEL) etapes.push(etape(etapes.length + 1, 'salle', '🚶', 'Visite du service', 'Le cas pratique en 3D : tu soignes les patients du service.', etoiles(nbEtoiles(S.best[s.id]))));
       app.innerHTML = `<div class="th-pc" style="--c:${s.couleur}">
         <header class="th-tete"><button class="th-retour" data-a="programme">← Mes cours</button>
           <span class="th-grosico">${s.icone}</span><div class="th-titre"><small>Domaine ${esc(s.domaine)} · ${esc(s.code)} ${esc(s.ue)}</small><h1>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</h1></div>
@@ -328,7 +328,7 @@
         <div class="th-corps">
           <section class="th-gauche"><h2>Comment réviser ce thème</h2><p class="sous">Suis les étapes dans l'ordre, ou va directement à ce dont tu as besoin.</p>
             <div class="th-etapes">${etapes.join('')}</div>
-            <div class="th-vue"><span>🎮 Vue de la visite</span><div class="pb-seg">${[['dessus', 'Vue du dessus'], ['personne', 'Première personne']].map(v => `<button type="button" data-a="vueSet" data-v="${v[0]}" class="${(S.vue === 'dessus' ? 'dessus' : 'personne') === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div></div></section>
+            ${TEL ? '' : `<div class="th-vue"><span>🎮 Vue de la visite</span><div class="pb-seg">${[['dessus', 'Vue du dessus'], ['personne', 'Première personne']].map(v => `<button type="button" data-a="vueSet" data-v="${v[0]}" class="${(S.vue === 'dessus' ? 'dessus' : 'personne') === v[0] ? 'on' : ''}">${v[1]}</button>`).join('')}</div></div>`}</section>
           <aside class="th-droite"><h2>📌 À retenir</h2><p class="th-src">${s.origine ? '📙 ' + esc(s.origine) : s.sources ? '📘 Tes cours : ' + s.sources.map(esc).join(' · ') : ''}</p>
             <ul class="th-memo">${s.fiche.map(f => `<li>${esc(f)}</li>`).join('')}</ul></aside>
         </div></div>`;
@@ -487,10 +487,10 @@
 
   function badges() {
     themeRetour = '';
-    ecran = 'badges'; G = null; R = null; onglet = 'suivi';
+    ecran = 'badges'; G = null; R = null; onglet = 'badges';
     const totalQ = SERVICES.reduce((n, s) => n + s.questions.length, 0);
     const sues = SERVICES.reduce((n, s) => n + Math.round(maitrise(s) * s.questions.length), 0);
-    if (!TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) {
+    if (PC()) {
       const n = niveau(S.xp), a = seuil(n), b = seuil(n + 1), ok = BADGES.filter(x => S.badges[x.id]).length, fr = d => d.split('-').reverse().join('/');
       app.innerHTML = `<div class="selpc prog-pc">
         <aside class="selpc-gauche">
@@ -543,7 +543,7 @@
     vueSet: el => { S.vue = el.dataset.v; sauver(); sansFPS = false; if (ecran === 'service' && themeRetour) service(themeRetour); },
     coursDom: el => { coursDom = el.dataset.d; programme(); },
     nuit: () => lancer('nuit'),
-    onglet: el => ({ accueil, cours: programme, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord() })[el.dataset.o](),
+    onglet: el => ({ accueil, cours: programme, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord(), badges })[el.dataset.o](),
     programme: () => programme(),
     choisir: () => choisir(),
     viser: el => { S.sel = {}; el.dataset.ids.split(',').forEach(i => { S.sel[i] = true; }); sauver(); window.scrollTo(0, 0); ecran = ''; choisir(); },

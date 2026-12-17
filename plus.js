@@ -40,7 +40,7 @@
   }
   const memeMot = (saisi, t) => { const v = norm(saisi); if (!v) return false; return [t.n].concat(t.alt || []).some(x => { const n = norm(x); return n === v || (n.length > 5 && distance(n, v) <= 1); }); };
   let chrono = null, ouvUE = '';
-  const PCm = () => !J.TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
+  const PCm = () => true; // même interface partout, adaptée en CSS
 
   // ---------- Maîtrise et planning ----------
   const mQcm = s => J.maitrise(s);
@@ -146,7 +146,7 @@
       ${c.cas ? `<section class="bloc"><h2>Cas concrets du cours</h2>${c.cas.map(x => `<details><summary>${x.t}</summary>${liste(x.r)}</details>`).join('')}</section>` : ''}
       <section class="bloc retenir"><h2>À retenir</h2>${liste(c.retenir)}</section>
       ${c.doutes ? `<section class="bloc doutes"><h2>Points à vérifier avec tes formateurs</h2>${liste(c.doutes)}</section>` : ''}`;
-    if (!J.TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) {
+    if (PCm()) {
       const lu = E('lu')[id];
       page(`<div class="fpc" style="--c:${s.couleur}">
         <aside class="fpc-cote">
@@ -159,9 +159,11 @@
         <article class="cours fpc-contenu">${corps}</article></div>`);
       const cont = document.querySelector('.fpc-contenu'), nav = document.querySelector('.fpc-som'), secs = [...cont.querySelectorAll('section.bloc, .carte.fiche')];
       nav.innerHTML = secs.map((x, i) => `<button type="button" data-sec="${i}">${esc((x.querySelector('h2, h3') || {}).textContent || 'Fiche mémo')}</button>`).join('');
-      nav.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) cont.scrollTo({ top: secs[+b.dataset.sec].offsetTop - 16, behavior: 'smooth' }); });
-      const actif = () => { let k = 0; secs.forEach((x, i) => { if (x.offsetTop - 60 <= cont.scrollTop) k = i; }); nav.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === k)); };
-      cont.addEventListener('scroll', actif, { passive: true }); actif();
+      const cadre = () => cont.scrollHeight > cont.clientHeight + 2 && getComputedStyle(cont).overflowY !== 'visible'; // ordinateur : le cours défile dans son cadre ; téléphone : avec la page
+      nav.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; const x = secs[+b.dataset.sec];
+        if (cadre()) cont.scrollTo({ top: x.offsetTop - 16, behavior: 'smooth' }); else window.scrollTo(0, x.getBoundingClientRect().top + window.scrollY - 130); });
+      const actif = () => { let k = 0; secs.forEach((x, i) => { if (cadre() ? x.offsetTop - 60 <= cont.scrollTop : x.getBoundingClientRect().top < 160) k = i; }); nav.querySelectorAll('button').forEach((b, i) => { const on = i === k; if (on && !b.classList.contains('on') && !cadre()) nav.scrollLeft = b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2; b.classList.toggle('on', on); }); };
+      cont.addEventListener('scroll', actif, { passive: true }); window.addEventListener('scroll', () => { if (document.body.contains(cont)) actif(); }, { passive: true }); actif();
       return;
     }
     page(`<div class="noprint"><button class="lien retour" data-a="cours">← Toutes les fiches</button></div>
@@ -416,7 +418,7 @@
   function bord() {
     J.oublierTheme && J.oublierTheme(); J.setOnglet('suivi');
     const plan = J.SERVICES.map(s => ({ s, score: (1 - mTheme(s)) * urgence(s.code) })).sort((a, b) => b.score - a.score).slice(0, 4), totalQ = J.SERVICES.reduce((n, s) => n + s.questions.length, 0);
-    if (!J.TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches) return bordPC(plan, totalQ);
+    return bordPC(plan, totalQ);
     page(`${RETOUR}<h1 class="titre-page">📊 Suivi</h1><p class="sous">Ta progression, les dates de tes partiels et ce qu'il faut revoir. <button class="lien" data-a="badges">🏅 Voir mes badges</button> · <button class="lien" data-a="avis">💬 Donner mon avis</button></p>
       <div class="chiffres"><div class="chiffre"><b>${pct(moy(J.SERVICES.map(mTheme)))}</b><span>Maîtrise globale</span></div>
         <div class="chiffre"><b>${Object.keys(J.S.q).length} / ${totalQ}</b><span>QCM déjà vus</span></div>
