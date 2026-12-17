@@ -652,3 +652,79 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   .coche.n4l input { margin-top: 0; }
 }
 .tete-accueil { flex: none; }
+
+/* ===== Ordinateur : barre stable + Mes thèmes en pleine page ===== */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  #barre { position: sticky; top: 0; }
+  .barre-in { height: 58px; padding-top: 0; padding-bottom: 0; }
+  .pastille.pc-on { background: #fff; color: var(--marque2); }
+  body:has(.selpc) { height: 100vh; overflow: hidden; }
+  body:has(.selpc) #app { height: calc(100vh - 58px); min-height: 0; padding: 18px 28px; max-width: none; }
+  .selpc { height: 100%; display: grid; grid-template-columns: 330px 1fr; gap: 20px; }
+  .selpc-gauche { display: flex; flex-direction: column; gap: 14px; background: var(--carte); border-radius: 20px; padding: 22px; box-shadow: var(--ombre); min-height: 0; }
+  .selpc-gauche h1 { margin: 0; font-size: 26px; }
+  .selpc-compte { display: flex; align-items: baseline; gap: 10px; }
+  .selpc-compte > b { font-size: 40px; line-height: 1; color: var(--marque); }
+  .selpc-compte span { font-weight: 700; }
+  .selpc-compte small { display: block; font-weight: 400; color: var(--doux); font-size: 13px; }
+  .selpc-doms { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; }
+  .selpc-dom { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-align: left; color: var(--texte); border: 2px solid transparent; }
+  .selpc-dom:hover { background: color-mix(in srgb, var(--c) 12%, transparent); }
+  .selpc-dom.on { background: color-mix(in srgb, var(--c) 20%, var(--carte)); border-color: var(--c); }
+  .selpc-dom .dom-lettre { width: 38px; height: 38px; font-size: 18px; margin: 0; }
+  .selpc-dt { flex: 1; min-width: 0; }
+  .selpc-dt b { display: block; font-size: 14.5px; line-height: 1.25; }
+  .selpc-dt small { color: var(--doux); font-size: 12.5px; }
+  .selpc-dom em { font-style: normal; font-weight: 800; font-size: 12.5px; background: var(--c); color: #fff; border-radius: 99px; padding: 2px 9px; }
+  .selpc-btns { display: flex; flex-direction: column; gap: 8px; }
+  .selpc-btns .btn { width: 100%; }
+  .selpc-btns .lien { align-self: center; }
+  .selpc-droite { background: var(--carte); border-radius: 20px; box-shadow: var(--ombre); overflow: auto; scrollbar-width: none; min-height: 0; }
+  .selpc-droite::-webkit-scrollbar { display: none; }
+  .selpc-tete { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; padding: 18px 24px; background: color-mix(in srgb, var(--c) 22%, var(--carte)); border-bottom: 1px solid var(--trait); }
+  .selpc-tete .dom-lettre { width: 48px; height: 48px; font-size: 22px; margin: 0; }
+  .selpc-tete > div { flex: 1; }
+  .selpc-tete h2 { margin: 0; font-size: 22px; }
+  .selpc-tete small { color: var(--doux); }
+  .coche.selpc-tout { flex: none; padding: 10px 16px; border-radius: 99px; background: var(--c); color: #fff; align-items: center; }
+  .coche.selpc-tout input { margin: 0; accent-color: #fff; }
+  .selpc-ue { padding: 18px 24px 8px; border-bottom: 1px solid var(--trait); }
+  .selpc-ue:last-child { border-bottom: 0; }
+  .selpc-uet { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .selpc-uet .coche { font-size: 17px; padding: 0; align-items: center; }
+  .selpc-uet .coche input { margin: 0; }
+  .selpc-uet > span { color: var(--doux); font-size: 13.5px; white-space: nowrap; }
+  .selpc-gr { margin: 6px 0 6px 4px; color: var(--doux); font-weight: 700; }
+  .selpc-gr .coche { padding: 2px 0; align-items: center; } .selpc-gr .coche input { margin: 0; }
+  .selpc-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .selpc .coche.n4l { padding: 12px 14px; border-radius: 14px; border: 2px solid var(--trait); background: var(--fond); align-items: center; }
+  .selpc .coche.n4l:hover { border-color: var(--c); }
+  .selpc .coche.n4l:has(input:checked) { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--carte)); }
+  .selpc .coche.n4l input { margin: 0; accent-color: var(--c); }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .selpc-gauche { gap: 10px; padding: 18px; }
+  .selpc-compte > b { font-size: 32px; }
+  .selpc-dom { padding: 7px 10px; }
+  .selpc-dom .dom-lettre { width: 34px; height: 34px; font-size: 16px; }
+  .selpc-dt b { font-size: 13.5px; }
+  .selpc-btns { flex-direction: row; flex-wrap: wrap; }
+  .selpc-btns .btn { flex: 1; width: auto; padding: 10px 12px; font-size: 14.5px; white-space: nowrap; }
+  .selpc-btns .lien { flex-basis: 100%; }
+}
+@media (min-width: 900px) and (max-height: 700px) and (hover: hover) and (pointer: fine) {
+  .selpc-compte small { display: none; }
+  .selpc-dt small { display: none; }
+  .selpc-gauche h1 { font-size: 22px; }
+}
+@media (min-width: 900px) and (max-height: 700px) and (hover: hover) and (pointer: fine) {
+  .selpc-dt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .selpc-dom { padding: 5px 8px; }
+  .selpc-dom .dom-lettre { width: 30px; height: 30px; }
+}
+@media (min-width: 900px) and (max-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .selpc { grid-template-columns: 280px 1fr; }
+  .selpc-tete h2 { font-size: 18px; }
+  .selpc-tete { padding: 12px 18px; }
+}
+@media (min-width: 900px) and (max-height: 700px) and (hover: hover) and (pointer: fine) { .selpc-btns .btn { display: none; } }

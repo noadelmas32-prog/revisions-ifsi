@@ -148,10 +148,10 @@
       <button class="logo" data-a="accueil">🏥 <span>Stage à l'hôpital</span></button>
       <div class="niv"><small><b>Niv. ${n + 1} · ${esc(titre(n))}</b><span>${S.xp} / ${b} pts</span></small>
         <div class="jauge"><i style="width:${Math.round((S.xp - a) / (b - a) * 100)}%"></i></div></div>
-      ${ecran !== 'accueil' ? '<button class="pastille pc-seul accueil-haut" data-a="accueil" title="Revenir aux cases de l\'accueil">🏠 <span>Accueil</span></button>' : ''}
       <span class="pc-espace"></span>
-      <button class="pastille pc-seul" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Mes thèmes</span></button>
-      <button class="pastille pc-seul" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
+      <button class="pastille pc-seul ${ecran === 'accueil' ? 'pc-on' : ''}" data-a="accueil" title="Revenir aux cases de l'accueil">🏠 <span>Accueil</span></button>
+      <button class="pastille pc-seul ${ecran === 'choisir' ? 'pc-on' : ''}" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Mes thèmes</span></button>
+      <button class="pastille pc-seul ${onglet === 'suivi' && ecran !== 'accueil' ? 'pc-on' : ''}" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
       <button class="pastille pc-seul pc-niv" data-a="badges" title="${S.xp} / ${b} points · ${S.serie} jour(s) d'affilée">⭐ <span>Niv. ${n + 1}</span>${S.serie ? ' · 🔥 ' + S.serie : ''}</button>
       <span class="pastille" title="Jours de révision d'affilée">🔥 ${S.serie}</span>
       <button class="pastille" data-a="badges" title="Badges et progression">🏅</button>
@@ -170,6 +170,8 @@
   // ---------- Barre d'onglets en bas : une page par usage, pour ne pas tout mettre au même endroit ----------
   const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Mes cours'], ['entrainer', '⚡', 'S\'entraîner'], ['choisir', '🎯', 'Sélection'], ['suivi', '📊', 'Suivi']];
   let onglet = 'accueil';
+  let domActif = '';
+  const PC = () => !TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
   function majNav() {
     const n = document.getElementById('onglets'); if (!n) return;
     const cache = ['garde', 'salle', 'partiel'].includes(ecran);
@@ -215,6 +217,30 @@
     const ids = l => l.map(s => s.id);
     const boite = (l, html, cls) => { const n = l.filter(i => sel[i]).length; return `<label class="coche ${cls}"><input type="checkbox" data-sel="${l.join(',')}" ${n && n === l.length ? 'checked' : ''} ${n && n < l.length ? 'data-mixte="1"' : ''}><span>${html}</span></label>`; };
     const nbT = l => l.filter(s => sel[s.id]).length;
+    if (PC()) {
+      const panneau = document.querySelector('.selpc-droite'), yp = ecran === 'choisir' && panneau ? panneau.scrollTop : 0;
+      if (!DOMS.includes(domActif)) domActif = DOMS.find(d => nbT(SERVICES.filter(s => s.domaine === d))) || DOMS[0];
+      const d = domActif, l = SERVICES.filter(s => s.domaine === d), ues = [...new Set(l.map(s => s.code))];
+      app.innerHTML = `<div class="selpc" style="--c:${DOM[d].couleur}">
+        <aside class="selpc-gauche">
+          <h1>🎯 Mes thèmes</h1>
+          <div class="selpc-compte"><b>${ch.length || 'Tout'}</b><span>${ch.length ? 'thème' + (ch.length > 1 ? 's' : '') + ' choisi' + (ch.length > 1 ? 's' : '') + `<small>${nbQ} questions · ${nbS} schémas · ${nbO} questions ouvertes</small>` : `le programme<small>Rien de coché = tout le programme (${SERVICES.length} thèmes)</small>`}</span></div>
+          <nav class="selpc-doms">${DOMS.map(x => { const lx = SERVICES.filter(s => s.domaine === x), n = nbT(lx);
+            return `<button class="selpc-dom ${x === d ? 'on' : ''}" data-a="domSel" data-d="${x}" style="--c:${DOM[x].couleur}"><span class="dom-lettre">${x}</span><span class="selpc-dt"><b>${esc(DOM[x].nom)}</b><small>${lx.length} thèmes</small></span>${n ? `<em>${n === lx.length ? 'Tout' : n}</em>` : ''}</button>`; }).join('')}</nav>
+          <div class="selpc-btns"><button class="btn" data-a="jour">📅 Séance du jour</button><button class="btn second" data-a="nuit">⚡ Quiz rapide</button>
+          ${ch.length ? '<button class="lien" data-a="viderSel">✖ Tout décocher</button>' : ''}</div>
+        </aside>
+        <section class="selpc-droite">
+          <header class="selpc-tete"><span class="dom-lettre">${d}</span><div><h2>${esc(DOM[d].nom)}</h2><small>Domaine ${d} · ${ues.length} UE · ${l.length} thèmes</small></div>
+            ${boite(ids(l), '<b>Tout le domaine</b>', 'selpc-tout')}</header>
+          ${ues.map(code => { const t = l.filter(s => s.code === code), gr = groupes(t), m = nbT(t);
+            return `<div class="selpc-ue"><div class="selpc-uet">${boite(ids(t), `<b>${esc(code)}</b> · ${esc(t[0].ue)}`, 'n2l')}<span>${m ? m + ' / ' + t.length + ' choisis' : t.length + ' thème' + (t.length > 1 ? 's' : '')}</span></div>
+              ${gr.map(x => `${gr.length > 1 ? `<div class="selpc-gr">${boite(ids(x.l), esc(x.t), 'n3l')}</div>` : ''}<div class="selpc-grille">${x.l.map(s => boite([s.id], `<i>${s.icone}</i><span><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${s.questions.length} questions</small></span>`, 'n4l')).join('')}</div>`).join('')}</div>`; }).join('')}
+        </section></div>`;
+      document.querySelectorAll('[data-mixte]').forEach(i => { i.indeterminate = true; });
+      majBarre(); window.scrollTo(0, 0); const p2 = document.querySelector('.selpc-droite'); if (p2) p2.scrollTop = yp;
+      return;
+    }
     app.innerHTML = `<button class="lien retour" data-a="accueil">🏠 Retour à l'accueil</button>
       <div class="sel-page">
         <aside class="sel-cote carte">
@@ -422,6 +448,7 @@
     memo: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'dossier')),
     conseil: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'tutrice')),
     vue: () => { S.vue = S.vue === 'dessus' ? 'personne' : 'dessus'; sauver(); sansFPS = false; JEU.actions.entrainer(); },
+    domSel: el => { domActif = el.dataset.d; choisir(); },
     nuit: () => lancer('nuit'),
     onglet: el => ({ accueil, cours: programme, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord() })[el.dataset.o](),
     programme: () => programme(),
