@@ -11,7 +11,7 @@
   const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const E = k => (J.S[k] = J.S[k] || (k === 'partiels' ? [] : {}));
   const page = html => { clearInterval(chrono); J.ecran = 'plus'; J.app.innerHTML = html; J.majBarre(); window.scrollTo(0, 0); };
-  const RETOUR = '<button class="lien retour" data-a="accueil">← Retour à l\'hôpital</button>';
+  const RETOUR = '<button class="lien retour" data-a="accueil">🏠 Retour à l\'accueil</button>';
   const theme = id => J.SERVICES.find(s => s.id === id);
   const P = () => J.perim();
   const dansP = id => P().some(s => s.id === id);
@@ -315,7 +315,7 @@
     if (!e) {
       J.seance = null; OU = null; E('seance').d = J.jour(); J.S.xp += 40; J.sauver(); J.fete();
       return page(`${RETOUR}<div class="bilan"><div class="gros">🎉</div><h1>Séance du jour terminée !</h1><p class="sous">+40 pts de prime. Reviens demain : les questions ratées aujourd'hui reviendront en premier.</p>
-        <div class="actions" style="justify-content:center"><button class="btn" data-a="accueil">🏥 Retour à l'hôpital</button><button class="btn second" data-a="bord">📊 Tableau de bord</button></div></div>`);
+        <div class="actions" style="justify-content:center"><button class="btn" data-a="accueil">🏠 Retour à l'accueil</button><button class="btn second" data-a="bord">📊 Tableau de bord</button></div></div>`);
     }
     if (e.t === 'qcm') return J.lancer('jour', e.l);
     if (e.t === 'schema') return schema(e.id, 'placer');

@@ -148,6 +148,7 @@
       <button class="logo" data-a="accueil">🏥 <span>Stage à l'hôpital</span></button>
       <div class="niv"><small><b>Niv. ${n + 1} · ${esc(titre(n))}</b><span>${S.xp} / ${b} pts</span></small>
         <div class="jauge"><i style="width:${Math.round((S.xp - a) / (b - a) * 100)}%"></i></div></div>
+      ${ecran !== 'accueil' ? '<button class="pastille pc-seul accueil-haut" data-a="accueil" title="Revenir aux cases de l\'accueil">🏠 <span>Accueil</span></button>' : ''}
       <button class="pastille pc-seul" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Sélection</span></button>
       <button class="pastille pc-seul" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
       <span class="pastille" title="Jours de révision d'affilée">🔥 ${S.serie}</span>
@@ -211,7 +212,7 @@
     const nbQ = ch.reduce((n, s) => n + s.questions.length, 0), nbS = (I.schemas || []).filter(x => sel[x.theme]).length, nbO = (I.ouvertes || []).filter(x => sel[x.theme]).length;
     const ids = l => l.map(s => s.id);
     const boite = (l, html, cls) => { const n = l.filter(i => sel[i]).length; return `<label class="case ${cls}"><input type="checkbox" data-sel="${l.join(',')}" ${n && n === l.length ? 'checked' : ''} ${n && n < l.length ? 'data-mixte="1"' : ''}><span>${html}</span></label>`; };
-    app.innerHTML = `<button class="lien retour" data-a="accueil">← Retour à l'hôpital</button>
+    app.innerHTML = `<button class="lien retour" data-a="accueil">🏠 Retour à l'accueil</button>
       <h1>🎯 Choisir ce que je révise</h1>
       <p class="sous">Coche un domaine entier, une UE, un chapitre ou seulement quelques thèmes. Tout ce que tu lances ensuite porte uniquement sur ta sélection. Rien de coché = tout le programme.</p>
       <div class="carte selbar"><div class="selinfo"><b>${ch.length ? ch.length + ' thème' + (ch.length > 1 ? 's' : '') + ' choisi' + (ch.length > 1 ? 's' : '') : 'Rien de coché : tout le programme'}</b>
@@ -379,7 +380,7 @@
         ${window.JEU && JEU.suiteBilan ? JEU.suiteBilan(mode) : ''}
         <button class="btn ${window.JEU && JEU.seance ? 'second' : ''}" data-a="${mode === 'service' ? 'garde' : mode}" data-id="${sid || ''}">↻ Rejouer</button>
         ${mode === 'service' || mode === 'salle' ? `<button class="btn second" data-a="service" data-id="${sid}">📌 Relire la fiche</button>` : ''}
-        <button class="btn second" data-a="accueil">🏥 Retour à l'hôpital</button></div>
+        <button class="btn second" data-a="accueil">🏠 Retour à l'accueil</button></div>
       ${enSalle ? debrief() : ''}
       ${erreurs.length ? `<div class="carte corrige"><h3>À revoir</h3>${erreurs.map(q => `<div class="err"><b>${esc(q.q)}</b><span>✔ ${esc(bonneReponse(q))}</span><small>${esc(q.e || '')}</small></div>`).join('')}</div>` : ''}
     </div>`;
@@ -390,7 +391,7 @@
     ecran = 'badges'; G = null; R = null; onglet = 'suivi';
     const totalQ = SERVICES.reduce((n, s) => n + s.questions.length, 0);
     const sues = SERVICES.reduce((n, s) => n + Math.round(maitrise(s) * s.questions.length), 0);
-    app.innerHTML = `<button class="lien retour" data-a="accueil">← Retour à l'hôpital</button>
+    app.innerHTML = `<button class="lien retour" data-a="accueil">🏠 Retour à l'accueil</button>
       <h1>Ta progression</h1>
       <div class="chiffres">
         <div class="chiffre"><b>${S.gardes}</b><span>Gardes terminées</span></div>
@@ -487,7 +488,7 @@
 
   function pasSurTel(serv) {
     ecran = 'tel'; G = null; R = null;
-    app.innerHTML = `<button class="lien retour" data-a="accueil">← Retour à l'hôpital</button>
+    app.innerHTML = `<button class="lien retour" data-a="accueil">🏠 Retour à l'accueil</button>
       <div class="bilan"><div class="gros">🖥️</div><h1>Le jeu de l'hôpital n'est pas disponible sur téléphone</h1>
       <p class="sous">La visite du service en 3D (se déplacer, parler aux patients, appeler le médecin) se joue <b>uniquement sur ordinateur</b>, au clavier et à la souris.</p>
       <p class="sous">Sur ton téléphone, tu as tout le reste : fiches de cours, quiz, schémas à compléter, questions ouvertes, partiel blanc et séance du jour.</p>
