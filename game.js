@@ -170,7 +170,7 @@
   // ---------- Barre d'onglets en bas : une page par usage, pour ne pas tout mettre au même endroit ----------
   const ONGLETS = [['accueil', '🏠', 'Accueil'], ['cours', '📚', 'Mes cours'], ['entrainer', '⚡', 'S\'entraîner'], ['choisir', '🎯', 'Sélection'], ['suivi', '📊', 'Suivi']];
   let onglet = 'accueil';
-  let domActif = '';
+  let domActif = '', coursDom = '';
   const PC = () => !TEL && window.matchMedia && matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
   function majNav() {
     const n = document.getElementById('onglets'); if (!n) return;
@@ -191,6 +191,31 @@
   function programme() {
     ecran = 'cours'; G = null; R = null; onglet = 'cours';
     const V = visibles(), F = S.filtre || 'tout', ferme = S.ferme || {};
+    if (PC()) {
+      const doms = DOMS.filter(d => V.some(s => s.domaine === d));
+      if (!doms.includes(coursDom)) coursDom = doms[0] || '';
+      const d = coursDom, l = V.filter(s => s.domaine === d), ues = [...new Set(l.map(s => s.code))];
+      const et = x => x.reduce((n, s) => n + nbEtoiles(S.best[s.id]), 0);
+      const carte = s => { const m = Math.round(maitrise(s) * 100), lu = (S.lu || {})[s.id]; return `<button class="cpc-carte" data-a="service" data-id="${s.id}" style="--t:${s.couleur}">
+        <span class="cpc-ico">${s.icone}</span><span class="cpc-txt"><b>${esc(s.nom.replace(' (Réussis ton IFSI)', ''))}</b><small>${s.questions.length} questions${lu ? ' · fiche lue' : ''}${(S.sel || {})[s.id] ? ' · 🎯' : ''}</small>
+        <span class="cpc-bas"><span class="cpc-barre"><i style="width:${m}%"></i></span>${etoiles(nbEtoiles(S.best[s.id]))}</span></span></button>`; };
+      app.innerHTML = `<div class="selpc cpc" style="--c:${d ? DOM[d].couleur : 'var(--marque)'}">
+        <aside class="selpc-gauche">
+          <h1>📚 Mes cours</h1>
+          <button class="cpc-rech" data-a="cours">🔎 <span>Chercher un mot dans les fiches</span></button>
+          <div class="cpc-filtres">${[['tout', 'Tout'], ['ifsi', 'Cours IFSI'], ['rti', 'Réussis ton IFSI']].map(c => `<button class="${F === c[0] ? 'on' : ''}" data-a="filtre" data-f="${c[0]}">${c[1]}</button>`).join('')}</div>
+          <nav class="selpc-doms">${doms.map(x => { const lx = V.filter(s => s.domaine === x), mx = Math.round(lx.reduce((n, s) => n + maitrise(s), 0) / lx.length * 100);
+            return `<button class="selpc-dom ${x === d ? 'on' : ''}" data-a="coursDom" data-d="${x}" style="--c:${DOM[x].couleur}"><span class="dom-lettre">${x}</span><span class="selpc-dt"><b>${esc(DOM[x].nom)}</b><small>${lx.length} thèmes · ${et(lx)} / ${lx.length * 3} ⭐</small></span><em class="cpc-pct">${mx} %</em></button>`; }).join('')}</nav>
+        </aside>
+        <section class="selpc-droite cpc-droite">
+          ${d ? `<header class="selpc-tete"><span class="dom-lettre">${d}</span><div><h2>${esc(DOM[d].nom)}</h2><small>Domaine ${d} · ${ues.length} UE · ${l.length} thèmes · ${et(l)} / ${l.length * 3} ⭐</small></div></header>
+          <div class="cpc-anim">${ues.map(code => { const t = l.filter(s => s.code === code), gr = groupes(t), m = Math.round(t.reduce((n, s) => n + maitrise(s), 0) / t.length * 100);
+            return `<div class="selpc-ue"><div class="selpc-uet"><div><b class="cpc-uen">${esc(code)} · ${esc(t[0].ue)}</b><span class="cpc-uei">${t.length} thème${t.length > 1 ? 's' : ''} · maîtrise ${m} %</span></div>
+              <button class="cpc-viser" data-a="viser" data-ids="${t.map(s => s.id).join(',')}">🎯 Réviser cette UE</button></div>
+              ${gr.map(x => `${gr.length > 1 || x.k !== 'ifsi' ? `<div class="selpc-gr">${esc(x.t)}</div>` : ''}<div class="cpc-grille">${x.l.map(carte).join('')}</div>`).join('')}</div>`; }).join('')}</div>` : '<p class="sous" style="padding:24px">Aucun thème avec ce filtre.</p>'}
+        </section></div>`;
+      majBarre(); window.scrollTo(0, 0); return;
+    }
     const chips = `<div class="filtres"><span>Afficher</span>${[['tout', 'Tout'], ['ifsi', '📘 Mes cours de l\'IFSI'], ['rti', '📙 Réussis ton IFSI']].map(c => `<button class="chip ${F === c[0] ? 'on' : ''}" data-a="filtre" data-f="${c[0]}">${c[1]}</button>`).join('')}
       <span class="sep"></span><button class="chip" data-a="replier">Tout replier</button><button class="chip" data-a="deplier">Tout déplier</button></div>`;
     const viser = (l, txt) => `<button class="lien viser" data-a="viser" data-ids="${l.map(s => s.id).join(',')}">🎯 ${txt}</button>`;
@@ -472,6 +497,7 @@
     conseil: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'tutrice')),
     vue: () => { S.vue = S.vue === 'dessus' ? 'personne' : 'dessus'; sauver(); sansFPS = false; JEU.actions.entrainer(); },
     domSel: el => { domActif = el.dataset.d; choisir(); },
+    coursDom: el => { coursDom = el.dataset.d; programme(); },
     nuit: () => lancer('nuit'),
     onglet: el => ({ accueil, cours: programme, entrainer: () => JEU.actions.entrainer(), choisir: () => { ecran = ''; choisir(); }, suivi: () => JEU.actions.bord() })[el.dataset.o](),
     programme: () => programme(),

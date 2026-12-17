@@ -882,3 +882,37 @@ body.accueil-plein #app { padding-bottom: calc(100px + env(safe-area-inset-botto
   #app > .garde .verdict p { margin: 4px 0 8px; }
   #app > .garde .verdict .btn { padding: 9px 22px; }
 }
+
+/* ===== Ordinateur : Mes cours en deux colonnes, fluide ===== */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body:has(.cpc) { height: 100vh; overflow: hidden; }
+  body:has(.cpc) #app { height: calc(100vh - 58px); min-height: 0; padding: 18px 28px; max-width: none; }
+  .cpc-rech { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; border-radius: 12px; background: var(--fond); border: 2px solid var(--trait); color: var(--doux); font-weight: 600; text-align: left; transition: border-color .15s; }
+  .cpc-rech:hover { border-color: var(--marque); color: var(--texte); }
+  .cpc-filtres { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--fond); }
+  .cpc-filtres button { flex: 1; padding: 7px 6px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--doux); transition: background .15s, color .15s; }
+  .cpc-filtres button.on { background: var(--marque); color: #fff; }
+  .selpc-dom { transition: background .15s, border-color .15s, transform .15s; }
+  .selpc-dom:active { transform: scale(.98); }
+  .selpc-dom em.cpc-pct { background: none; color: var(--doux); padding: 0; font-size: 13px; }
+  .selpc-dom.on em.cpc-pct { color: var(--texte); }
+  .cpc-anim { animation: cpcEntre .28s ease-out; }
+  .cpc-droite .selpc-tete { animation: cpcEntre .22s ease-out; }
+  @keyframes cpcEntre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .cpc-uen { display: block; font-size: 17px; }
+  .cpc-uei { color: var(--doux); font-size: 13px; }
+  .cpc-viser { flex: none; padding: 8px 14px; border-radius: 99px; border: 2px solid var(--trait); font-weight: 700; font-size: 13.5px; color: var(--texte); transition: border-color .15s, background .15s; }
+  .cpc-viser:hover { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .cpc-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .cpc-carte { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--fond); border: 2px solid var(--trait); border-left: 5px solid var(--t); text-align: left; color: var(--texte); transition: transform .15s, border-color .15s, box-shadow .15s; }
+  .cpc-carte:hover { transform: translateY(-2px); border-color: var(--t); box-shadow: 0 10px 22px -14px var(--t); }
+  .cpc-ico { font-size: 30px; flex: none; width: 44px; text-align: center; }
+  .cpc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .cpc-txt b { font-size: 15.5px; line-height: 1.25; }
+  .cpc-txt small { color: var(--doux); font-size: 12.5px; }
+  .cpc-bas { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .cpc-barre { flex: 1; height: 6px; border-radius: 99px; background: var(--trait); overflow: hidden; }
+  .cpc-barre i { display: block; height: 100%; background: var(--t); border-radius: 99px; }
+  .cpc-bas .etoiles, .cpc-bas span:last-child { font-size: 13px; white-space: nowrap; }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) { .cpc-filtres button { white-space: nowrap; font-size: 12.5px; padding: 7px 4px; } }
