@@ -148,6 +148,8 @@
       <button class="logo" data-a="accueil">🏥 <span>Stage à l'hôpital</span></button>
       <div class="niv"><small><b>Niv. ${n + 1} · ${esc(titre(n))}</b><span>${S.xp} / ${b} pts</span></small>
         <div class="jauge"><i style="width:${Math.round((S.xp - a) / (b - a) * 100)}%"></i></div></div>
+      <button class="pastille pc-seul" data-a="onglet" data-o="choisir" title="Choisir les thèmes à réviser">🎯 <span>Sélection</span></button>
+      <button class="pastille pc-seul" data-a="onglet" data-o="suivi" title="Ta progression et tes partiels">📊 <span>Suivi</span></button>
       <span class="pastille" title="Jours de révision d'affilée">🔥 ${S.serie}</span>
       <button class="pastille" data-a="badges" title="Badges et progression">🏅</button>
       <button class="pastille" data-a="son" title="Son">${S.son ? '🔊' : '🔇'}</button>
