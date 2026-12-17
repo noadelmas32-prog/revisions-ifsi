@@ -10,10 +10,10 @@ async function tout(prefix) {
 
 export async function POST(request) {
   try {
-    const { code } = await lireCorps(request, 200);
+    const { code, essais } = await lireCorps(request, 200);
     if (!process.env.ADMIN_CODE || code !== process.env.ADMIN_CODE) return json({ ok: false, erreur: 'code' }, 401);
     // Les essais techniques (identifiant commençant par « test ») ne sont pas comptés.
-    const vrai = b => !/\/test[a-z0-9]*\.json$/.test(b.pathname);
+    const vrai = b => essais === true || !/\/test[a-z0-9]*\.json$/.test(b.pathname);
     const visites = (await tout('visites/')).filter(vrai);
     const parJour = {}, premier = {};
     for (const b of visites) {
