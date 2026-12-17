@@ -303,7 +303,8 @@
       const panneau = document.querySelector('.selpc-droite'), yp = ecran === 'choisir' && panneau ? panneau.scrollTop : 0;
       if (!DOMS.includes(domActif)) domActif = DOMS.find(d => nbT(SERVICES.filter(s => s.domaine === d))) || DOMS[0];
       const d = domActif, l = SERVICES.filter(s => s.domaine === d), ues = [...new Set(l.map(s => s.code))];
-      app.innerHTML = `<div class="selpc" style="--c:${DOM[d].couleur}">
+      app.innerHTML = `<div class="tete-mob"><button class="tm-retour" data-a="retourPrec" aria-label="Revenir à la page d'avant">←</button><h1>🎯 Mes thèmes</h1>${ch.length ? `<button class="tm-chip" data-a="viderSel">${ch.length} choisi${ch.length > 1 ? 's' : ''} ✕</button>` : '<span class="tm-chip">Tout coché</span>'}</div>
+      <div class="selpc mt-pc" style="--c:${DOM[d].couleur}">
         <aside class="selpc-gauche">
           <h1>🎯 Mes thèmes</h1>
           <div class="selpc-compte"><b>${ch.length || 'Tout'}</b><span>${ch.length ? 'thème' + (ch.length > 1 ? 's' : '') + ' choisi' + (ch.length > 1 ? 's' : '') + `<small>${nbQ} questions · ${nbS} schémas · ${nbO} questions ouvertes</small>` : `le programme<small>Rien de coché = tout le programme (${SERVICES.length} thèmes)</small>`}</span></div>
@@ -588,6 +589,7 @@
     conseil: () => R && !R.dlg && interagir(R.objets.find(o => o.type === 'tutrice')),
     vue: () => { S.vue = S.vue === 'dessus' ? 'personne' : 'dessus'; sauver(); sansFPS = false; JEU.actions.entrainer(); },
     domSel: el => { domActif = el.dataset.d; choisir(); },
+    retourPrec: () => { if (history.state && history.state.ifsi && history.length > 1 && etatActuel) history.back(); else badges(); },
     sansPhoto: () => { delete prof().photo; sauver(); badges(); },
     vueSet: el => { S.vue = el.dataset.v; sauver(); sansFPS = false; if (ecran === 'service' && themeRetour) service(themeRetour); },
     coursDom: el => { coursDom = el.dataset.d; programme(); },

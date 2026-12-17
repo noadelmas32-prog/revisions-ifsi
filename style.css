@@ -1644,3 +1644,72 @@ body.accueil-plein { padding-top: calc(var(--hb) + env(safe-area-inset-top)); }
   .prog-pc .moi-nom { font-size: 18px; }
   .prog-pc .selpc-gauche { gap: 10px; }
 }
+
+/* En-tête « ← titre » : seulement sur téléphone et tablette */
+.tete-mob, .suivi-onglets { display: none; }
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .tete-mob { display: flex; align-items: center; gap: 10px; flex: none; margin-bottom: 10px; }
+  .tete-mob h1 { margin: 0; font-size: 21px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tm-retour { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; font-weight: 800; background: var(--carte); border: 2px solid var(--trait); color: var(--texte); flex: none; }
+  .tm-retour:active { transform: scale(.95); }
+  .tm-chip { flex: none; padding: 7px 12px; border-radius: 99px; font-size: 13px; font-weight: 800; background: color-mix(in srgb, var(--marque) 18%, var(--carte)); color: var(--texte); white-space: nowrap; }
+
+  /* Pages ajustées à l'écran : seule la liste défile, dans son cadre */
+  body:has(.mt-pc), body:has(.suivi-pc) { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0 !important; }
+  body:has(.mt-pc) #app, body:has(.suivi-pc) #app { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 12px 14px calc(78px + env(safe-area-inset-bottom)) !important; }
+  .mt-pc, .suivi-pc { flex: 1; min-height: 0; display: flex !important; flex-direction: column; gap: 10px; }
+  .mt-pc .selpc-gauche, .suivi-pc .selpc-gauche { flex: none; padding: 12px; gap: 10px; }
+  .mt-pc .selpc-droite, .suivi-pc .selpc-droite { flex: 1; min-height: 0; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+
+  /* Mes thèmes : recherche et domaines en haut, liste à cocher dessous */
+  .mt-pc .selpc-gauche > h1, .mt-pc .selpc-compte, .mt-pc .selpc-btns, .mt-pc .sous { display: none; }
+  .mt-pc .selpc-doms { margin: 0 -4px; padding: 0 4px 2px; }
+  .mt-pc .selpc-dom { padding: 6px 10px; }
+  .mt-pc .selpc-dom .dom-lettre { width: 28px; height: 28px; font-size: 14px; }
+  .mt-pc .rl-in { padding-top: 10px; padding-bottom: 10px; }
+  .mt-pc .selpc-tete { position: sticky; top: 0; padding: 10px 12px; }
+  .mt-pc .selpc-tete h2 { font-size: 16px; }
+  .mt-pc .selpc-tete small { font-size: 12px; }
+  .mt-pc .coche.selpc-tout { padding: 7px 12px; font-size: 14px; }
+  .mt-pc .selpc-ue { padding: 12px 12px 4px; }
+  .mt-pc .selpc-uet .coche { font-size: 15px; }
+  .mt-pc .selpc-uet > span { font-size: 12px; }
+  .mt-pc .coche.n4l { padding: 10px 12px; }
+
+  /* Mon suivi : résumé compact en haut, deux onglets, une seule liste à la fois */
+  .suivi-pc .selpc-gauche > h1, .suivi-pc .suivi-liens .btn.second, .suivi-pc .suivi-liens .lien, .suivi-pc .suivi-proch { display: none; }
+  .suivi-pc .selpc-gauche { display: grid !important; grid-template-columns: 86px 1fr; align-items: center; gap: 12px; }
+  .suivi-pc .suivi-glob { width: 86px; height: 86px; }
+  .suivi-pc .suivi-pct b { font-size: 19px; }
+  .suivi-pc .suivi-pct span { font-size: 10.5px; }
+  .suivi-pc .suivi-stats { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .suivi-pc .suivi-stat { padding: 6px 8px; }
+  .suivi-pc .suivi-stat b { font-size: 14.5px; }
+  .suivi-pc .suivi-stat span { font-size: 11px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .suivi-pc .suivi-liens { grid-column: 1 / -1; }
+  .suivi-pc .suivi-liens:not(:has(.btn:not(.second))) { display: none; }
+  .suivi-onglets { display: flex; gap: 4px; padding: 4px; margin: 10px 10px 0; border-radius: 12px; background: var(--fond); position: sticky; top: 0; z-index: 2; }
+  .suivi-onglets button { flex: 1; padding: 9px 6px; border-radius: 9px; font-weight: 800; font-size: 13.5px; color: var(--doux); }
+  .suivi-onglets button.on { background: var(--marque); color: #fff; }
+  .suivi-pc.vue-prio .sb-ue, .suivi-pc.vue-ue .sb-prio { display: none; }
+  .suivi-pc .suivi-bloc { padding: 12px; border: 0; }
+  .suivi-pc .suivi-bloc h2 { display: none; }
+  .suivi-pc .sb-ue .sous { font-size: 13px; margin: 0 0 10px; }
+  .suivi-pc .suivi-prio { gap: 8px; }
+  .suivi-pc .suivi-carte { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 12px; gap: 4px 10px; }
+  .suivi-pc .suivi-carte .ico { font-size: 22px; }
+  .suivi-pc .suivi-carte b { flex: 1; min-width: 0; font-size: 14.5px; }
+  .suivi-pc .suivi-carte .suivi-barre { flex: 1 1 100%; }
+  .suivi-pc .suivi-ue { padding: 10px 12px; margin-bottom: 8px; }
+  .suivi-pc .suivi-uel { grid-template-columns: 1fr auto !important; gap: 6px 10px; }
+  .suivi-pc .suivi-uen { grid-column: 1 / -1; }
+  .suivi-pc .suivi-uen span { font-size: 12.5px; }
+  .suivi-pc .suivi-uem { min-width: 0; }
+  .suivi-pc .suivi-date input { padding: 6px 8px; font-size: 13.5px; }
+  .suivi-pc .suivi-date small { display: none; }
+}
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .mt-pc .selpc-tete { gap: 10px; }
+  .mt-pc .selpc-tete .dom-lettre { width: 32px; height: 32px; font-size: 15px; }
+  .mt-pc .selpc-tete h2 { font-size: 15px; line-height: 1.25; }
+}

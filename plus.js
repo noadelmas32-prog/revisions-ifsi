@@ -39,7 +39,7 @@
     return m[a.length][b.length];
   }
   const memeMot = (saisi, t) => { const v = norm(saisi); if (!v) return false; return [t.n].concat(t.alt || []).some(x => { const n = norm(x); return n === v || (n.length > 5 && distance(n, v) <= 1); }); };
-  let chrono = null, ouvUE = '', rechOuv = '', rechSch = '';
+  let chrono = null, ouvUE = '', rechOuv = '', rechSch = '', suiviVue = 'prio';
   const PCm = () => true; // même interface partout, adaptée en CSS
 
   // ---------- Maîtrise et planning ----------
@@ -464,7 +464,8 @@
     const anneau = `<svg viewBox="0 0 120 120" class="anneau"><circle cx="60" cy="60" r="50" class="fond-a"/><circle cx="60" cy="60" r="50" class="val-a" style="stroke-dasharray:${Math.round(g * 314)} 314"/></svg>`;
     const stat = (v, t) => `<div class="suivi-stat"><b>${v}</b><span>${t}</span></div>`;
     const dans = d => d ? (jours(d) >= 0 ? `dans <b>${jours(d)} jour${jours(d) > 1 ? 's' : ''}</b>` : 'passé') : 'pas de date';
-    page(`<div class="selpc suivi-pc">
+    page(`<div class="tete-mob"><button class="tm-retour" data-a="retourPrec" aria-label="Revenir à la page d'avant">←</button><h1>📊 Mon suivi</h1><span class="tm-chip">${pct(g)} maîtrisé</span></div>
+      <div class="selpc suivi-pc vue-${suiviVue}">
       <aside class="selpc-gauche">
         <h1>📊 Suivi</h1>
         <div class="suivi-glob">${anneau}<div class="suivi-pct"><b>${pct(g)}</b><span>maîtrise globale</span></div></div>
@@ -473,10 +474,11 @@
         <div class="suivi-liens">${err ? `<button class="btn" data-a="erreurs">🩹 Revoir mes ${err} erreur${err > 1 ? 's' : ''}</button>` : ''}<button class="btn second" data-a="badges">🏅 Mes badges</button><button class="lien" data-a="avis">💬 Donner mon avis</button></div>
       </aside>
       <section class="selpc-droite suivi-droite">
-        <div class="suivi-bloc"><h2>🎯 À réviser en priorité</h2>
+        <div class="suivi-onglets"><button data-a="suiviVue" data-v="prio" class="${suiviVue === 'prio' ? 'on' : ''}">🎯 Priorités</button><button data-a="suiviVue" data-v="ue" class="${suiviVue === 'ue' ? 'on' : ''}">🗓️ Mes UE et partiels</button></div>
+        <div class="suivi-bloc sb-prio"><h2>🎯 À réviser en priorité</h2>
           <div class="suivi-prio">${plan.map(x => { const d = E('dates')[x.s.code], m = mTheme(x.s); return `<button class="suivi-carte" data-a="service" data-id="${x.s.id}" style="--c:${x.s.couleur}"><span class="ico">${x.s.icone}</span><b>${esc(x.s.nom.replace(' (Réussis ton IFSI)', ''))}</b>
             <small>${esc(x.s.code)}${d && jours(d) >= 0 ? ' · partiel dans ' + jours(d) + ' j' : ''}</small><span class="suivi-barre"><i style="width:${Math.round(m * 100)}%"></i></span><small>maîtrise ${pct(m)}</small></button>`; }).join('')}</div></div>
-        <div class="suivi-bloc"><h2>🗓️ Mes partiels et mes UE</h2><p class="sous">Mets la date de chaque partiel : la séance du jour donnera la priorité aux UE les plus proches.</p>
+        <div class="suivi-bloc sb-ue"><h2>🗓️ Mes partiels et mes UE</h2><p class="sous">Mets la date de chaque partiel : la séance du jour donnera la priorité aux UE les plus proches.</p>
           ${UEStout().map(code => { const t = J.SERVICES.filter(s => s.code === code), d = E('dates')[code] || '', m = moy(t.map(mTheme)), proche = d && jours(d) >= 0 && jours(d) < 21;
             return `<div class="suivi-ue ${proche ? 'proche' : ''}" style="--c:${t[0].couleur}">
               <div class="suivi-uel"><div class="suivi-uen"><b>${esc(code)}</b><span>${esc(t[0].ue)}</span></div>
@@ -497,6 +499,7 @@
     etiq: el => { SC.choix = +el.dataset.i; SC.faux = null; dessinerSchema(); },
     trou: el => { if (!SC || SC.fini) return; const c = +el.dataset.i; if (SC.mode === 'placer') { if (SC.choix !== null) poser(SC.choix, c); } else if (SC.mode === 'cliquer') { const r = SC.ordre.filter(i => !SC.rempli[i]); if (r.length) { if (norm(SC.sc.trous[r[0]].n) === norm(SC.sc.trous[c].n) && !SC.rempli[c]) { SC.rempli[c] = true; SC.faux = null; J.bip(true); } else { SC.erreurs++; SC.faux = c; J.bip(false); } dessinerSchema(); } } },
     verifier: verifierSchema,
+    suiviVue: el => { suiviVue = el.dataset.v; const p = document.querySelector('.suivi-pc'); if (p) { p.classList.remove('vue-prio', 'vue-ue'); p.classList.add('vue-' + suiviVue); } document.querySelectorAll('.suivi-onglets button').forEach(b => b.classList.toggle('on', b.dataset.v === suiviVue)); const d = document.querySelector('.suivi-droite'); if (d) d.scrollTop = 0; },
     ouvUE: el => { ouvUE = el.dataset.ue; ouvertes(el.dataset.id || undefined); },
     ouvertes: el => { OU = null; ouvertes(el.dataset.id); }, ouverte: el => { OU = null; ouverte(el.dataset.id); },
     serie: el => { const ids = choisirOuvertes(+el.dataset.n || 3, el.dataset.id); if (ids.length) { OU = { ids, i: 0 }; ouverte(ids[0]); } },
